@@ -1,4 +1,5 @@
 // Database rules for US01, US05 and US08.
+require('./setup');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openDatabase } = require('../src/db');

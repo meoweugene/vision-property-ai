@@ -1,6 +1,16 @@
 // Demo data for the office pilot. No real personal data is used (project rule:
 // test data is anonymous or synthetic).
+const crypto = require('node:crypto');
 const repo = require('./repository');
+
+// No password is written in the code. Use the environment variable if it is set,
+// otherwise generate a random one that is printed once on the server console.
+function initialPassword(envName, generated) {
+  if (process.env[envName]) return process.env[envName];
+  const pw = crypto.randomBytes(9).toString('base64url');
+  generated.push(pw);
+  return pw;
+}
 
 const NEIGHBORHOODS = [
   ['Altınkum', 'Didim', 'Lively centre with the main beach, cafés and shops; popular for summer stays.', 'Beach within 5–10 min walk'],
@@ -13,13 +23,14 @@ const NEIGHBORHOODS = [
   ['Yeni Mahalle', 'Didim', 'Mixed residential area with good access to the main road.', 'Beach about 10 min drive'],
 ];
 
-function seed(db) {
+function seed(db, { log = console.log } = {}) {
   if (Number(db.prepare('SELECT COUNT(*) AS n FROM agency').get().n) > 0) return;
+  const managerPw = [], consultantPw = [];
   db.prepare("INSERT INTO agency (id, name, region, trade_license_no) VALUES (1, 'Vision Turkish Properties', 'Didim, Aydın', 'DEMO-0001')").run();
   const manager = repo.createConsultant(db, { full_name: 'Demo Manager', email: 'manager@vision.test', role: 'Manager',
-    spoken_languages: 'TR, EN', password: process.env.DEMO_MANAGER_PASSWORD || 'Manager2026!' });
+    spoken_languages: 'TR, EN', password: initialPassword('DEMO_MANAGER_PASSWORD', managerPw) });
   const consultant = repo.createConsultant(db, { full_name: 'Demo Consultant', email: 'consultant@vision.test', role: 'Consultant',
-    spoken_languages: 'TR, DE, EN', password: process.env.DEMO_CONSULTANT_PASSWORD || 'Consultant2026!' });
+    spoken_languages: 'TR, DE, EN', password: initialPassword('DEMO_CONSULTANT_PASSWORD', consultantPw) });
 
   const nb = {};
   for (const [name, district, description, sea] of NEIGHBORHOODS)
@@ -44,6 +55,12 @@ function seed(db) {
     seller_id: s2, neighborhood_id: nb['Yeşiltepe'] }, manager);
   repo.changeProperty(db, p1.id, { price_try: 3150000, status: 'Draft', change_reason: 'Seller lowered the price after valuation' }, consultant);
   repo.changeProperty(db, p3.id, { price_try: 5250000, status: 'Paused', change_reason: 'Seller abroad until March; listing on hold' }, manager);
+
+  if (managerPw.length || consultantPw.length) {
+    log('First start: demo accounts created. Note these passwords now, they are not shown again:');
+    if (managerPw.length) log(`  Manager     manager@vision.test     ${managerPw[0]}`);
+    if (consultantPw.length) log(`  Consultant  consultant@vision.test  ${consultantPw[0]}`);
+  }
 }
 
 module.exports = { seed, NEIGHBORHOODS };

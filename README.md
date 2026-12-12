@@ -27,14 +27,12 @@ npm start            # http://localhost:3000
 npm test             # 22 automated tests
 ```
 
-Demo accounts (synthetic data only – change them with `DEMO_MANAGER_PASSWORD` / `DEMO_CONSULTANT_PASSWORD` before first start):
+Demo accounts (synthetic data only): `manager@vision.test` (Manager) and `consultant@vision.test` (Consultant).
+No password is stored in the code. On the first start the server creates the accounts with random passwords and
+prints them once in the terminal. To choose them yourself, set `DEMO_MANAGER_PASSWORD` and
+`DEMO_CONSULTANT_PASSWORD` before the first start. To start again from scratch, delete `vision.db`.
 
-| Role | Email | Password |
-|---|---|---|
-| Manager | manager@vision.test | Manager2026! |
-| Consultant | consultant@vision.test | Consultant2026! |
-
-Environment variables: `PORT` (default 3000), `DB_FILE` (default `vision.db`), `SESSION_SECRET` (set it in any shared environment).
+Environment variables: `PORT` (default 3000), `DB_FILE` (default `vision.db`), `SESSION_SECRET` (set it in any shared environment), `DEMO_MANAGER_PASSWORD`, `DEMO_CONSULTANT_PASSWORD`.
 
 ## Structure
 

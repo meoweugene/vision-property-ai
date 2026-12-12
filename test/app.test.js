@@ -1,4 +1,5 @@
 // End-to-end HTTP tests of the Sprint 1 acceptance criteria.
+require('./setup');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
