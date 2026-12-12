@@ -1,0 +1,17 @@
+<%- include('partials/head') %>
+<h1>Neighborhoods of Didim</h1>
+<div class="cards">
+<% neighborhoods.forEach(function (n) { %>
+  <div class="card nbcard"><small class="kicker"><%= n.district %> · <%= n.property_count %> properties</small><h3><%= n.name %></h3>
+  <p><%= n.description || '' %></p><p class="sea">🌊 <%= n.sea_proximity_summary || '–' %></p></div>
+<% }) %>
+</div>
+<h2>Add neighborhood</h2>
+<form method="post" action="/neighborhoods" class="card form grid">
+  <label>Name<input name="name" value="<%= form.name || '' %>"><%- include('partials/err', { field: 'name' }) %></label>
+  <label>District<input name="district" value="<%= form.district || 'Didim' %>"><%- include('partials/err', { field: 'district' }) %></label>
+  <label class="wide">Description<input name="description" value="<%= form.description || '' %>"></label>
+  <label class="wide">Sea proximity summary<input name="sea_proximity_summary" value="<%= form.sea_proximity_summary || '' %>"></label>
+  <div class="wide actions"><button class="btn" type="submit">Save neighborhood</button></div>
+</form>
+<%- include('partials/foot') %>

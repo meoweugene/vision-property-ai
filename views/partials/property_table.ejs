@@ -1,0 +1,10 @@
+<table class="list">
+<thead><tr><th>Ref.</th><th>Title</th><th>Neighborhood</th><th>Type</th><th>Rooms</th><th class="num">Price (TRY)</th><th>Status</th></tr></thead>
+<tbody>
+<% properties.forEach(function (p) { %>
+<tr><td><a href="/properties/<%= p.id %>"><b><%= p.reference_code %></b></a></td><td><a href="/properties/<%= p.id %>"><%= p.title %></a></td>
+<td><%= p.neighborhood_name %></td><td><%= p.property_type %> · <%= p.build_status %></td><td><%= p.rooms %></td>
+<td class="num"><%= Number(p.price_try).toLocaleString('tr-TR') %> ₺</td><td><span class="badge <%= p.status %>"><%= p.status %></span></td></tr>
+<% }) %>
+<% if (!properties.length) { %><tr><td colspan="7" class="muted">No properties yet.</td></tr><% } %>
+</tbody></table>

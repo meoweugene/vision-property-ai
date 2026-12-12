@@ -1,0 +1,12 @@
+<%- include('partials/head') %>
+<h1>Good day, <%= user.full_name %></h1>
+<div class="stats">
+  <a href="/properties" class="stat"><b><%= counts.properties %></b><span>Properties</span></a>
+  <a href="/properties" class="stat"><b><%= counts.drafts %></b><span>Drafts waiting for EİDS</span></a>
+  <a href="/sellers" class="stat"><b><%= counts.sellers %></b><span>Sellers</span></a>
+  <a href="/neighborhoods" class="stat"><b><%= counts.neighborhoods %></b><span>Neighborhoods</span></a>
+  <div class="stat"><b><%= counts.versions %></b><span>Versions recorded</span></div>
+</div>
+<div class="row-head"><h2>Latest properties</h2><a class="btn" href="/properties/new">+ Register property</a></div>
+<%- include('partials/property_table', { properties }) %>
+<%- include('partials/foot') %>

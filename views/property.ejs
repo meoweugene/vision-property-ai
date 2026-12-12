@@ -1,0 +1,47 @@
+<%- include('partials/head') %>
+<div class="row-head"><h1><span class="ref"><%= p.reference_code %></span> <%= p.title %></h1><span class="badge <%= p.status %> big"><%= p.status %></span></div>
+<div class="two">
+  <section class="card">
+    <h2>Property record</h2>
+    <dl class="facts">
+      <dt>Price</dt><dd><b><%= Number(p.price_try).toLocaleString('tr-TR') %> ₺</b></dd>
+      <dt>Type</dt><dd><%= p.property_type %> · <%= p.build_status %></dd>
+      <dt>Rooms</dt><dd><%= p.rooms %></dd>
+      <dt>Area</dt><dd><%= p.net_area_sqm %> m² net · <%= p.gross_area_sqm %> m² gross</dd>
+      <dt>Floor</dt><dd><%= p.floor || '–' %></dd>
+      <dt>Facade</dt><dd><%= p.facade_direction || '–' %></dd>
+      <dt>Monthly dues</dt><dd><%= p.monthly_dues ? Number(p.monthly_dues).toLocaleString('tr-TR') + ' ₺' : '–' %></dd>
+      <dt>Seller</dt><dd><%= p.seller_name %> (<%= p.seller_language %>)</dd>
+      <dt>Registered by</dt><dd><%= p.created_by_name || '–' %> · <%= p.created_at %></dd>
+    </dl>
+  </section>
+  <section class="card nbcard">
+    <small class="kicker">Neighborhood card</small>
+    <h2><%= p.neighborhood_name %> <span class="muted">· <%= p.district %></span></h2>
+    <p><%= p.neighborhood_description || '' %></p>
+    <p class="sea">🌊 <%= p.sea_proximity_summary || 'Sea proximity not recorded' %></p>
+  </section>
+</div>
+<div class="two">
+  <section class="card">
+    <h2>Change price or status</h2>
+    <form method="post" action="/properties/<%= p.id %>/change" class="form">
+      <label>Price (TRY)<input name="price_try" inputmode="numeric" value="<%= form.price_try %>"><%- include('partials/err', { field: 'price_try' }) %></label>
+      <label>Status<select name="status">
+        <% statuses.forEach(function (s) { %><option <%= form.status === s ? 'selected' : '' %>><%= s %></option><% }) %>
+        <option disabled>Published – needs EİDS authorization (Sprint 2)</option></select><%- include('partials/err', { field: 'status' }) %></label>
+      <label>Reason for the change<input name="change_reason" value="<%= form.change_reason || '' %>" placeholder="e.g. Seller lowered the price"><%- include('partials/err', { field: 'change_reason' }) %></label>
+      <button class="btn" type="submit">Save new version</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Version history <span class="muted">(append-only)</span></h2>
+    <table class="list compact"><thead><tr><th>#</th><th class="num">Price (TRY)</th><th>Status</th><th>Reason</th><th>By · when</th></tr></thead><tbody>
+    <% versions.forEach(function (ver) { %>
+      <tr><td><b>v<%= ver.version_number %></b></td><td class="num"><%= Number(ver.recorded_price_try).toLocaleString('tr-TR') %></td>
+      <td><span class="badge <%= ver.recorded_status %>"><%= ver.recorded_status %></span></td><td><%= ver.change_reason %></td>
+      <td class="muted"><%= ver.changed_by_name || '–' %><br><%= ver.changed_at %></td></tr>
+    <% }) %></tbody></table>
+  </section>
+</div>
+<%- include('partials/foot') %>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %> · Vision Property AI</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<% if (user) { %>
+<header class="top">
+  <a class="brand" href="/"><span class="logo">V</span><span><b>VISION</b> Property AI<small>Office panel</small></span></a>
+  <nav>
+    <a href="/" class="<%= path === '/' ? 'on' : '' %>">Dashboard</a>
+    <a href="/properties" class="<%= path.startsWith('/properties') ? 'on' : '' %>">Properties</a>
+    <a href="/sellers" class="<%= path.startsWith('/sellers') ? 'on' : '' %>">Sellers</a>
+    <a href="/neighborhoods" class="<%= path.startsWith('/neighborhoods') ? 'on' : '' %>">Neighborhoods</a>
+    <% if (user.role === 'Manager') { %><a href="/staff" class="<%= path.startsWith('/staff') ? 'on' : '' %>">Staff</a><% } %>
+  </nav>
+  <div class="who">
+    <span><%= user.full_name %> <em class="role"><%= user.role %></em></span>
+    <form method="post" action="/logout"><button class="btn ghost" type="submit">Log out</button></form>
+  </div>
+</header>
+<% } %>
+<main class="<%= user ? 'page' : 'page narrow' %>">
+<% if (flash) { %><div class="flash"><%= flash %></div><% } %>

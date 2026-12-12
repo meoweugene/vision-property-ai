@@ -1,0 +1,9 @@
+<%- include('partials/head') %>
+<div class="row-head"><h1>Sellers</h1><a class="btn" href="/sellers/new">+ New seller</a></div>
+<table class="list"><thead><tr><th>Name</th><th>Type</th><th>Country</th><th>Language</th><th>Contact</th><th class="num">Properties</th><th></th></tr></thead><tbody>
+<% sellers.forEach(function (s) { %>
+<tr><td><b><%= s.full_name %></b></td><td><%= s.seller_type %></td><td><%= s.country_of_residence %></td><td><span class="lang"><%= s.preferred_language %></span></td>
+<td><%= s.phone || '' %><%= s.phone && s.email ? ' · ' : '' %><%= s.email || '' %></td><td class="num"><%= s.property_count %></td>
+<td><a class="small" href="/properties/new?seller_id=<%= s.id %>">+ property</a></td></tr>
+<% }) %></tbody></table>
+<%- include('partials/foot') %>

@@ -1,0 +1,15 @@
+<%- include('partials/head') %>
+<h1>Staff <span class="muted">(manager only)</span></h1>
+<table class="list"><thead><tr><th>Name</th><th>Email</th><th>Languages</th><th>Role</th></tr></thead><tbody>
+<% staff.forEach(function (s) { %><tr><td><b><%= s.full_name %></b></td><td><%= s.email %></td><td><%= s.spoken_languages || '' %></td><td><span class="role"><%= s.role %></span></td></tr><% }) %>
+</tbody></table>
+<h2>Add staff member</h2>
+<form method="post" action="/staff" class="card form grid">
+  <label>Full name<input name="full_name" value="<%= form.full_name || '' %>"><%- include('partials/err', { field: 'full_name' }) %></label>
+  <label>Email<input name="email" value="<%= form.email || '' %>"><%- include('partials/err', { field: 'email' }) %></label>
+  <label>Role<select name="role"><option value="">Choose…</option><option <%= form.role === 'Consultant' ? 'selected' : '' %>>Consultant</option><option <%= form.role === 'Manager' ? 'selected' : '' %>>Manager</option></select><%- include('partials/err', { field: 'role' }) %></label>
+  <label>Spoken languages<input name="spoken_languages" value="<%= form.spoken_languages || '' %>" placeholder="TR, DE"></label>
+  <label>Initial password<input name="password" type="password" autocomplete="new-password"><%- include('partials/err', { field: 'password' }) %></label>
+  <div class="wide actions"><button class="btn" type="submit">Add staff member</button></div>
+</form>
+<%- include('partials/foot') %>

@@ -1,0 +1,25 @@
+<%- include('partials/head') %>
+<h1>Register property</h1>
+<p class="muted">The reference code is generated and the property starts as <b>Draft</b>.</p>
+<form method="post" action="/properties" class="card form grid">
+  <label class="wide">Title<input name="title" value="<%= form.title || '' %>" placeholder="e.g. Akbük 2+1 apartment near the bay"><%- include('partials/err', { field: 'title' }) %></label>
+  <label>Seller<select name="seller_id"><option value="">Choose…</option>
+    <% sellers.forEach(function (s) { %><option value="<%= s.id %>" <%= String(form.seller_id) === String(s.id) ? 'selected' : '' %>><%= s.full_name %> (<%= s.preferred_language %>)</option><% }) %></select>
+    <%- include('partials/err', { field: 'seller_id' }) %><a class="small" href="/sellers/new">+ new seller</a></label>
+  <label>Neighborhood<select name="neighborhood_id"><option value="">Choose…</option>
+    <% neighborhoods.forEach(function (n) { %><option value="<%= n.id %>" <%= String(form.neighborhood_id) === String(n.id) ? 'selected' : '' %>><%= n.name %></option><% }) %></select>
+    <%- include('partials/err', { field: 'neighborhood_id' }) %></label>
+  <label>Property type<select name="property_type"><option value="">Choose…</option>
+    <% types.forEach(function (t) { %><option <%= form.property_type === t ? 'selected' : '' %>><%= t %></option><% }) %></select><%- include('partials/err', { field: 'property_type' }) %></label>
+  <label>Build status<select name="build_status"><option value="">Choose…</option>
+    <% buildStatuses.forEach(function (t) { %><option <%= form.build_status === t ? 'selected' : '' %>><%= t %></option><% }) %></select><%- include('partials/err', { field: 'build_status' }) %></label>
+  <label>Price (TRY)<input name="price_try" inputmode="numeric" value="<%= form.price_try || '' %>" placeholder="3.250.000"><%- include('partials/err', { field: 'price_try' }) %></label>
+  <label>Rooms<input name="rooms" value="<%= form.rooms || '' %>" placeholder="2+1"><%- include('partials/err', { field: 'rooms' }) %></label>
+  <label>Net area (m²)<input name="net_area_sqm" inputmode="decimal" value="<%= form.net_area_sqm || '' %>"><%- include('partials/err', { field: 'net_area_sqm' }) %></label>
+  <label>Gross area (m²)<input name="gross_area_sqm" inputmode="decimal" value="<%= form.gross_area_sqm || '' %>"><%- include('partials/err', { field: 'gross_area_sqm' }) %></label>
+  <label>Floor <em>(optional)</em><input name="floor" value="<%= form.floor || '' %>"></label>
+  <label>Facade direction <em>(optional)</em><input name="facade_direction" value="<%= form.facade_direction || '' %>" placeholder="South"></label>
+  <label>Monthly dues TRY <em>(optional)</em><input name="monthly_dues" inputmode="numeric" value="<%= form.monthly_dues || '' %>"></label>
+  <div class="wide actions"><button class="btn" type="submit">Save as Draft</button><a class="btn ghost" href="/properties">Cancel</a></div>
+</form>
+<%- include('partials/foot') %>

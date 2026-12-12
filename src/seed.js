@@ -1,0 +1,49 @@
+// Demo data for the office pilot. No real personal data is used (project rule:
+// test data is anonymous or synthetic).
+const repo = require('./repository');
+
+const NEIGHBORHOODS = [
+  ['Altınkum', 'Didim', 'Lively centre with the main beach, cafés and shops; popular for summer stays.', 'Beach within 5–10 min walk'],
+  ['Akbük', 'Didim', 'Quiet bay north of Didim with pine forest and a long promenade.', 'Bay and promenade within 5 min walk'],
+  ['Mavişehir', 'Didim', 'Newer seafront district with modern sites and pools.', 'Sea within 5 min walk'],
+  ['Efeler', 'Didim', 'Residential area close to markets, schools and the health centre.', 'Sea about 15 min walk'],
+  ['Yeşiltepe', 'Didim', 'Hillside villas with sea views and quiet streets.', 'Sea views; beach about 10 min drive'],
+  ['Çamlık', 'Didim', 'Central and green, close to the town centre and daily needs.', 'Beach about 20 min walk'],
+  ['Hisar', 'Didim', 'Established neighbourhood near the town centre.', 'Beach about 10 min drive'],
+  ['Yeni Mahalle', 'Didim', 'Mixed residential area with good access to the main road.', 'Beach about 10 min drive'],
+];
+
+function seed(db) {
+  if (Number(db.prepare('SELECT COUNT(*) AS n FROM agency').get().n) > 0) return;
+  db.prepare("INSERT INTO agency (id, name, region, trade_license_no) VALUES (1, 'Vision Turkish Properties', 'Didim, Aydın', 'DEMO-0001')").run();
+  const manager = repo.createConsultant(db, { full_name: 'Demo Manager', email: 'manager@vision.test', role: 'Manager',
+    spoken_languages: 'TR, EN', password: process.env.DEMO_MANAGER_PASSWORD || 'Manager2026!' });
+  const consultant = repo.createConsultant(db, { full_name: 'Demo Consultant', email: 'consultant@vision.test', role: 'Consultant',
+    spoken_languages: 'TR, DE, EN', password: process.env.DEMO_CONSULTANT_PASSWORD || 'Consultant2026!' });
+
+  const nb = {};
+  for (const [name, district, description, sea] of NEIGHBORHOODS)
+    nb[name] = repo.createNeighborhood(db, { name, district, description, sea_proximity_summary: sea });
+
+  const s1 = repo.createSeller(db, { full_name: 'Seller A (demo)', seller_type: 'ForeignOwner', country_of_residence: 'United Kingdom',
+    preferred_language: 'EN', phone: '+44 7700 900001', email: null });
+  const s2 = repo.createSeller(db, { full_name: 'Seller B (demo)', seller_type: 'ForeignOwner', country_of_residence: 'Germany',
+    preferred_language: 'DE', phone: null, email: 'seller.b@example.com' });
+  const s3 = repo.createSeller(db, { full_name: 'Seller C (demo)', seller_type: 'Contractor', country_of_residence: 'Türkiye',
+    preferred_language: 'TR', phone: '+90 555 000 0003', email: null });
+
+  const base = { floor: null, facade_direction: null, monthly_dues: null };
+  const p1 = repo.createProperty(db, { ...base, title: 'Akbük 2+1 apartment near the bay', property_type: 'Apartment', build_status: 'Resale',
+    price_try: 3270000, rooms: '2+1', net_area_sqm: 85, gross_area_sqm: 95, floor: '1', facade_direction: 'South', monthly_dues: 750,
+    seller_id: s1, neighborhood_id: nb['Akbük'] }, consultant);
+  repo.createProperty(db, { ...base, title: 'Mavişehir 2+1 new build with pool', property_type: 'Apartment', build_status: 'New',
+    price_try: 2970000, rooms: '2+1', net_area_sqm: 92, gross_area_sqm: 105, floor: '2', facade_direction: 'South-West', monthly_dues: 1200,
+    seller_id: s3, neighborhood_id: nb['Mavişehir'] }, consultant);
+  const p3 = repo.createProperty(db, { ...base, title: 'Yeşiltepe 3+1 villa with sea view', property_type: 'Villa', build_status: 'Resale',
+    price_try: 5250000, rooms: '3+1', net_area_sqm: 140, gross_area_sqm: 165, floor: 'Ground + 1', facade_direction: 'West',
+    seller_id: s2, neighborhood_id: nb['Yeşiltepe'] }, manager);
+  repo.changeProperty(db, p1.id, { price_try: 3150000, status: 'Draft', change_reason: 'Seller lowered the price after valuation' }, consultant);
+  repo.changeProperty(db, p3.id, { price_try: 5250000, status: 'Paused', change_reason: 'Seller abroad until March; listing on hold' }, manager);
+}
+
+module.exports = { seed, NEIGHBORHOODS };
