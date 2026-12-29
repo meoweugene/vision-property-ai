@@ -119,3 +119,5 @@ table.compact td, table.compact th { padding: 6px 8px; font-size: 13px; }
 .listing h3 { margin-top: 10px; font-size: 16px; }
 .specs { list-style: none; padding: 0; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
 @media (max-width: 900px) { .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cards { grid-template-columns: 1fr; } }
+.form label.check { display: flex; gap: 8px; align-items: flex-start; font-weight: 500; }
+.form label.check input { width: auto; margin-top: 3px; }

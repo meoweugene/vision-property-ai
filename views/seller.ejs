@@ -1,0 +1,43 @@
+<%- include('partials/head') %>
+<div class="row-head"><h1><%= s.full_name %> <span class="muted">· <%= s.seller_type %> · <%= s.country_of_residence %> · <%= s.preferred_language %></span></h1><a class="btn" href="/properties/new?seller_id=<%= s.id %>">+ property</a></div>
+<div class="two">
+  <section class="card">
+    <h2>Consent now <span class="muted">(latest record per type and channel)</span></h2>
+    <table class="list compact"><thead><tr><th>Type</th><th>Channel</th><th>State</th><th>Since</th></tr></thead><tbody>
+    <% summary.forEach(function (c) { %><tr><td><%= c.consent_type %></td><td><%= c.channel %></td>
+      <td><span class="badge <%= c.granted ? 'Confirmed' : 'Expired' %>"><%= c.granted ? 'Given' : 'Withdrawn' %></span></td><td class="muted"><%= c.recorded_at %></td></tr><% }) %>
+    <% if (!summary.length) { %><tr><td colspan="4" class="muted">No consent recorded yet.</td></tr><% } %>
+    </tbody></table>
+    <h3 style="margin-top:16px">Record consent or withdrawal</h3>
+    <% if (errors.consent) { %><div class="alert"><%= errors.consent %></div><% } %>
+    <form method="post" action="/sellers/<%= s.id %>/consents" class="form grid2">
+      <label>Type<select name="consent_type"><% consentTypes.forEach(function (x) { %><option><%= x %></option><% }) %></select></label>
+      <label>Channel<select name="channel"><% channels.forEach(function (x) { %><option><%= x %></option><% }) %></select></label>
+      <label>Decision<select name="granted"><option value="1">Given</option><option value="0">Withdrawn</option></select></label>
+      <div class="actions"><button class="btn" type="submit" id="consent-btn">Save record</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Send a message</h2>
+    <p class="muted small">Messages go out only with İYS consent for the channel (Sprint 5 connects WhatsApp; now they are queued).</p>
+    <% if (errors.message) { %><div class="alert"><%= errors.message %></div><% } %>
+    <form method="post" action="/sellers/<%= s.id %>/messages" class="form">
+      <label>Channel<select name="channel"><% messageChannels.forEach(function (x) { %><option <%= form.channel === x ? 'selected' : '' %>><%= x %></option><% }) %></select></label>
+      <label>Message<input name="body" value="<%= form.body || '' %>" placeholder="e.g. Your valuation report is ready."></label>
+      <button class="btn" type="submit" id="message-btn">Send</button>
+    </form>
+    <h3 style="margin-top:16px">Message log</h3>
+    <table class="list compact"><thead><tr><th>When</th><th>Channel</th><th>Result</th></tr></thead><tbody>
+    <% messages.forEach(function (m) { %><tr><td class="muted"><%= m.created_at %></td><td><%= m.channel %></td><td><span class="badge <%= m.result === 'Queued' ? 'Confirmed' : 'Expired' %>"><%= m.result %></span></td></tr><% }) %>
+    <% if (!messages.length) { %><tr><td colspan="3" class="muted">No messages yet.</td></tr><% } %>
+    </tbody></table>
+  </section>
+</div>
+<section class="card">
+  <h2>Consent history <span class="muted">(append-only)</span></h2>
+  <table class="list compact"><thead><tr><th>#</th><th>Type</th><th>Channel</th><th>Decision</th><th>Source</th><th>Recorded at</th></tr></thead><tbody>
+  <% history.forEach(function (c) { %><tr><td><%= c.id %></td><td><%= c.consent_type %></td><td><%= c.channel %></td><td><%= c.granted ? 'Given' : 'Withdrawn' %></td><td><%= c.source %></td><td class="muted"><%= c.recorded_at %></td></tr><% }) %>
+  <% if (!history.length) { %><tr><td colspan="6" class="muted">No records.</td></tr><% } %>
+  </tbody></table>
+</section>
+<%- include('partials/foot') %>

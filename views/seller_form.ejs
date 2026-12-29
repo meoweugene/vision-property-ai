@@ -10,6 +10,8 @@
   <label>Phone<input name="phone" value="<%= form.phone || '' %>" placeholder="+49 …"><%- include('partials/err', { field: 'phone' }) %></label>
   <label>Email<input name="email" value="<%= form.email || '' %>"><%- include('partials/err', { field: 'email' }) %></label>
   <div class="wide"><%- include('partials/err', { field: 'contact' }) %></div>
+  <label class="wide check"><input type="checkbox" name="kvkk" value="yes" <%= form.kvkk === 'yes' ? 'checked' : '' %>> Seller gave KVKK consent (signed information form)</label>
+  <label class="wide check"><input type="checkbox" name="iys_whatsapp" value="yes" <%= form.iys_whatsapp === 'yes' ? 'checked' : '' %>> Seller agrees to WhatsApp messages (İYS)</label>
   <div class="wide actions"><button class="btn" type="submit">Save seller</button><a class="btn ghost" href="/sellers">Cancel</a></div>
 </form>
 <%- include('partials/foot') %>

@@ -7,6 +7,8 @@ const v = require('./validation');
 const auth = require('./authorization');
 const search = require('./search');
 const { languageMiddleware } = require('./i18n');
+const viewings = require('./viewings');
+const consent = require('./consent');
 
 function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only-secret-change-me' } = {}) {
   const app = express();
@@ -74,10 +76,23 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only
     res.render('site/listings', { title: res.locals.t('nav.listings'), filters, results: search.searchListings(db, filters),
       neighborhoods: repo.listNeighborhoods(db), types: v.PROPERTY_TYPES, builds: v.BUILD_STATUSES, rooms: search.ROOMS });
   });
+  const listingPage = (req, res, p, status = 200, extra = {}) => res.status(status).render('site/listing', {
+    title: p.title, p, types: viewings.VIEWING_TYPES, form: { preferred_language: res.locals.lang.toUpperCase() },
+    errors: {}, sent: req.query.sent === '1', ...extra });
   app.get('/listings/:ref', (req, res) => {
     const p = search.getPublicListing(db, req.params.ref);
     if (!p) return res.status(404).render('site/missing', { title: res.locals.t('listing.notfound') });
-    res.render('site/listing', { title: p.title, p });
+    listingPage(req, res, p);
+  });
+
+  // ---------- US22 viewing request (+ US29 consent records) ----------
+  app.post('/listings/:ref/viewings', (req, res) => {
+    const p = search.getPublicListing(db, req.params.ref);
+    if (!p) return res.status(404).render('site/missing', { title: res.locals.t('listing.notfound') });
+    const { value, errors } = viewings.validateViewingRequest(req.body);
+    if (Object.keys(errors).length) return listingPage(req, res, p, 422, { form: req.body, errors });
+    viewings.requestViewing(db, p.reference_code, value);
+    res.redirect(`/listings/${p.reference_code}?sent=1#viewing`);
   });
 
   app.use(requireLogin);
@@ -114,10 +129,54 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only
   app.post('/sellers', (req, res) => {
     const { value, errors } = v.validateSeller(req.body);
     if (Object.keys(errors).length) return res.status(422).render('seller_form', { title: 'New seller', form: req.body, errors });
-    repo.createSeller(db, value);
+    const sellerId = repo.createSeller(db, value);
+    // US29: consent checkboxes of the seller form become consent records.
+    const source = `Office seller form (${req.session.user.full_name})`;
+    if (req.body.kvkk === 'yes')
+      consent.recordConsent(db, { subject_type: 'Seller', subject_id: sellerId, consent_type: 'KVKK', channel: 'Web', granted: true, source });
+    if (req.body.iys_whatsapp === 'yes')
+      consent.recordConsent(db, { subject_type: 'Seller', subject_id: sellerId, consent_type: 'IYS', channel: 'WhatsApp', granted: true, source });
     flash(req, `Seller ${value.full_name} saved.`);
     res.redirect('/sellers');
   });
+
+  // ---------- US29 seller consents and messaging ----------
+  const sellerPage = (req, res, seller, status = 200, errors = {}, form = {}) => res.status(status).render('seller', {
+    title: seller.full_name, s: seller, summary: consent.consentSummary(db, 'Seller', seller.id),
+    history: consent.listConsents(db, 'Seller', seller.id), messages: consent.listMessages(db, 'Seller', seller.id),
+    consentTypes: consent.CONSENT_TYPES, channels: consent.CHANNELS, messageChannels: consent.MESSAGE_CHANNELS, errors, form });
+  function loadSeller(req, res, next) {
+    const seller = repo.getSeller(db, Number(req.params.id));
+    if (!seller) return res.status(404).render('not_found', { title: 'Not found' });
+    req.seller = seller;
+    next();
+  }
+  app.get('/sellers/:id', loadSeller, (req, res) => sellerPage(req, res, req.seller));
+  app.post('/sellers/:id/consents', loadSeller, (req, res) => {
+    const { consent_type, channel, granted } = req.body;
+    if (!consent.CONSENT_TYPES.includes(consent_type) || !consent.CHANNELS.includes(channel) || !['1', '0'].includes(granted))
+      return sellerPage(req, res, req.seller, 422, { consent: 'Choose the consent type, the channel and given or withdrawn.' });
+    consent.recordConsent(db, { subject_type: 'Seller', subject_id: req.seller.id, consent_type, channel, granted: granted === '1',
+      source: `Office (${req.session.user.full_name})` });
+    flash(req, `${consent_type} ${channel}: ${granted === '1' ? 'consent recorded' : 'withdrawal recorded'}.`);
+    res.redirect(`/sellers/${req.seller.id}`);
+  });
+  app.post('/sellers/:id/messages', loadSeller, (req, res) => {
+    try {
+      const r = consent.sendMessage(db, { subject_type: 'Seller', subject_id: req.seller.id, channel: req.body.channel, body: req.body.body },
+        req.session.user.id);
+      if (!r.allowed)
+        return sellerPage(req, res, req.seller, 403, { message: `Blocked: no İYS consent for ${req.body.channel}. The attempt was logged.` }, req.body);
+      flash(req, `Message queued for ${req.body.channel}.`);
+      res.redirect(`/sellers/${req.seller.id}`);
+    } catch (err) {
+      if (!err.field) throw err;
+      sellerPage(req, res, req.seller, 422, { message: err.message }, req.body);
+    }
+  });
+
+  // ---------- US22 viewing requests (office list; confirming is US23, Sprint 3) ----------
+  app.get('/viewings', (req, res) => res.render('viewings', { title: 'Viewing requests', list: viewings.listAppointments(db) }));
 
   // ---------- US04 neighborhoods ----------
   app.get('/neighborhoods', (req, res) =>
