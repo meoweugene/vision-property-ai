@@ -1,0 +1,45 @@
+<%- include('partials/head') %>
+<p><a href="/viewings">← Viewing requests</a></p>
+<div class="row-head"><h1>Viewing #<%= a.id %> · <span class="ref"><%= a.reference_code %></span> <%= a.title %></h1><span class="badge <%= a.status %> big"><%= a.status %></span></div>
+<div class="two">
+  <section class="card">
+    <h2>Buyer summary</h2>
+    <dl class="facts">
+      <dt>Buyer</dt><dd><b><%= a.buyer_name %></b></dd>
+      <dt>Contact</dt><dd><%= a.email || '' %><%= a.email && a.phone ? ' · ' : '' %><%= a.phone || '' %></dd>
+      <dt>Language</dt><dd><%= a.preferred_language %></dd>
+      <dt>Viewing type</dt><dd><%= a.appointment_type === 'LiveVideo' ? 'Live video' : 'In person' %></dd>
+      <dt>Preferred time</dt><dd><%= a.preferred_at.replace('T', ' ') %></dd>
+      <dt>Scheduled</dt><dd><%= a.scheduled_at ? a.scheduled_at.replace('T', ' ') + ' · ' + (a.consultant_name || '') : '–' %></dd>
+    </dl>
+    <h3 style="margin-top:14px">Search profile</h3>
+    <% if (a.profile) { var sp = a.profile; %>
+      <p class="muted small">“<%= sp.masked_text %>”</p>
+      <dl class="facts" id="profile">
+        <dt>Budget</dt><dd><%= sp.budget_amount ? Number(sp.budget_amount).toLocaleString('tr-TR') + ' ' + sp.currency + ' (' + Number(sp.budget_max_try).toLocaleString('tr-TR') + ' ₺)' : '–' %></dd>
+        <dt>Rooms · type</dt><dd><%= sp.rooms || '–' %> · <%= sp.property_type || '–' %></dd>
+        <dt>Area</dt><dd><%= sp.neighborhood_name || '–' %><%= sp.near_sea ? ' · near the sea' : '' %></dd>
+        <dt>Purpose · when</dt><dd><%= sp.purpose || '–' %> · <%= sp.urgency || '–' %></dd>
+        <dt>Extras</dt><dd><%= [sp.wants_pool ? 'pool' : null, sp.wants_garden ? 'garden' : null].filter(Boolean).join(', ') || '–' %></dd>
+      </dl>
+    <% } else { %><p class="muted">The buyer used the filter search; no search profile.</p><% } %>
+  </section>
+  <section class="card">
+    <% if (error) { %><div class="alert" id="viewing-error"><%= error %></div><% } %>
+    <% if (a.status === 'Pending') { %>
+      <h2>Confirm viewing</h2>
+      <form method="post" action="/viewings/<%= a.id %>/confirm" class="form">
+        <label>Date and time<input type="datetime-local" name="scheduled_at" value="<%= form.scheduled_at || a.preferred_at %>"></label>
+        <button class="btn" type="submit" id="confirm-btn">Confirm</button>
+      </form>
+    <% } else if (a.status === 'Confirmed') { %>
+      <h2>Reschedule</h2>
+      <form method="post" action="/viewings/<%= a.id %>/reschedule" class="form">
+        <label>New date and time<input type="datetime-local" name="scheduled_at" value="<%= form.scheduled_at || a.scheduled_at %>"></label>
+        <button class="btn" type="submit" id="reschedule-btn">Reschedule</button>
+      </form>
+    <% } %>
+    <p class="muted small">Only consultants confirm viewings. Two confirmed viewings of one consultant must be at least <%= 60 %> minutes apart.</p>
+  </section>
+</div>
+<%- include('partials/foot') %>

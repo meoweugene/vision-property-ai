@@ -52,8 +52,56 @@ function requestViewing(db, referenceCode, v) {
   });
 }
 
-const listAppointments = (db) => db.prepare(`SELECT a.*, p.reference_code, p.title, b.full_name AS buyer_name, b.email, b.phone,
-  b.preferred_language FROM appointment a JOIN property p ON p.id = a.property_id JOIN buyer b ON b.id = a.buyer_id
-  ORDER BY a.id DESC`).all();
+// ---------- Sprint 3 – US23: consultants confirm or reschedule viewings ----------
+const DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const CLASH_MINUTES = 60;
+const minutes = (s) => new Date(s).getTime() / 60000;
 
-module.exports = { VIEWING_TYPES, LANGUAGES, validateViewingRequest, requestViewing, listAppointments };
+function checkSchedule(db, appointmentId, consultant, scheduledAt, now) {
+  if (!consultant || consultant.role !== 'Consultant')
+    throw Object.assign(new Error('Only a consultant can confirm or reschedule a viewing.'), { code: 'FORBIDDEN' });
+  if (!DATETIME.test(String(scheduledAt || '')) || Number.isNaN(minutes(scheduledAt)) || new Date(scheduledAt) <= now)
+    throw Object.assign(new Error('Choose a date and time in the future.'), { code: 'BAD_TIME' });
+  // No two confirmed viewings of one consultant within 1 hour (the 60th minute is allowed).
+  const others = db.prepare(`SELECT a.id, a.scheduled_at, p.reference_code FROM appointment a JOIN property p ON p.id = a.property_id
+    WHERE a.status = 'Confirmed' AND a.consultant_id = ? AND a.id <> ?`).all(consultant.id, appointmentId);
+  const clash = others.find((o) => Math.abs(minutes(o.scheduled_at) - minutes(scheduledAt)) < CLASH_MINUTES);
+  if (clash)
+    throw Object.assign(new Error(`Time clash: you already have a confirmed viewing of ${clash.reference_code} at ${clash.scheduled_at.replace('T', ' ')}.`),
+      { code: 'CLASH' });
+}
+
+function confirmViewing(db, appointmentId, consultant, scheduledAt, now = new Date()) {
+  const a = db.prepare('SELECT * FROM appointment WHERE id = ?').get(appointmentId);
+  if (!a) throw Object.assign(new Error('Viewing request not found.'), { code: 'NOT_FOUND' });
+  if (a.status !== 'Pending') throw Object.assign(new Error(`A ${a.status} viewing cannot be confirmed.`), { code: 'BAD_STATUS' });
+  checkSchedule(db, appointmentId, consultant, scheduledAt, now);
+  db.prepare("UPDATE appointment SET status = 'Confirmed', consultant_id = ?, scheduled_at = ? WHERE id = ?").run(consultant.id, scheduledAt, appointmentId);
+}
+
+function rescheduleViewing(db, appointmentId, consultant, scheduledAt, now = new Date()) {
+  const a = db.prepare('SELECT * FROM appointment WHERE id = ?').get(appointmentId);
+  if (!a) throw Object.assign(new Error('Viewing request not found.'), { code: 'NOT_FOUND' });
+  if (a.status !== 'Confirmed') throw Object.assign(new Error('Only a confirmed viewing can be rescheduled.'), { code: 'BAD_STATUS' });
+  checkSchedule(db, appointmentId, consultant, scheduledAt, now);
+  db.prepare('UPDATE appointment SET consultant_id = ?, scheduled_at = ? WHERE id = ?').run(consultant.id, scheduledAt, appointmentId);
+}
+
+// Buyer summary for the consultant: contact, language, consents and the buyer's search profile.
+function getAppointment(db, id) {
+  const a = db.prepare(`SELECT a.*, p.reference_code, p.title, p.price_try, p.rooms, n.name AS neighborhood_name,
+    b.full_name AS buyer_name, b.email, b.phone, b.preferred_language, c.full_name AS consultant_name
+    FROM appointment a JOIN property p ON p.id = a.property_id JOIN neighborhood n ON n.id = p.neighborhood_id
+    JOIN buyer b ON b.id = a.buyer_id LEFT JOIN consultant c ON c.id = a.consultant_id WHERE a.id = ?`).get(id);
+  if (!a) return null;
+  a.profile = a.search_profile_id ? db.prepare(`SELECT sp.*, n.name AS neighborhood_name FROM search_profile sp
+    LEFT JOIN neighborhood n ON n.id = sp.neighborhood_id WHERE sp.id = ?`).get(a.search_profile_id) : null;
+  return a;
+}
+
+const listAppointments = (db) => db.prepare(`SELECT a.*, p.reference_code, p.title, b.full_name AS buyer_name, b.email, b.phone,
+  b.preferred_language, c.full_name AS consultant_name FROM appointment a JOIN property p ON p.id = a.property_id
+  JOIN buyer b ON b.id = a.buyer_id LEFT JOIN consultant c ON c.id = a.consultant_id ORDER BY a.id DESC`).all();
+
+module.exports = { VIEWING_TYPES, LANGUAGES, CLASH_MINUTES, validateViewingRequest, requestViewing, listAppointments,
+  confirmViewing, rescheduleViewing, getAppointment };

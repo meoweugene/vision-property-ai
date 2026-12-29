@@ -133,7 +133,8 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only
 
   // ---------- dashboard ----------
   app.get('/', (req, res) => {
-    res.render('dashboard', { title: 'Dashboard', counts: repo.counts(db), properties: repo.listProperties(db).slice(-5).reverse() });
+    res.render('dashboard', { title: 'Dashboard', counts: repo.counts(db), properties: repo.listProperties(db).slice(-5).reverse(),
+      endingSoon: auth.endingSoon(db), pendingViewings: viewings.listAppointments(db).filter((a) => a.status === 'Pending').length });
   });
 
   // ---------- US02 staff (manager only) ----------
@@ -211,6 +212,30 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only
 
   // ---------- US22 viewing requests (office list; confirming is US23, Sprint 3) ----------
   app.get('/viewings', (req, res) => res.render('viewings', { title: 'Viewing requests', list: viewings.listAppointments(db) }));
+
+  // ---------- US23 confirm / reschedule a viewing, buyer summary ----------
+  const viewingPage = (req, res, a, status = 200, error = null, form = {}) =>
+    res.status(status).render('viewing', { title: `Viewing #${a.id}`, a, error, form });
+  function loadViewing(req, res, next) {
+    const a = viewings.getAppointment(db, Number(req.params.id));
+    if (!a) return res.status(404).render('not_found', { title: 'Not found' });
+    req.viewing = a;
+    next();
+  }
+  app.get('/viewings/:id', loadViewing, (req, res) => viewingPage(req, res, req.viewing));
+  for (const [action, fn, done] of [['confirm', viewings.confirmViewing, 'confirmed'], ['reschedule', viewings.rescheduleViewing, 'rescheduled']]) {
+    app.post(`/viewings/:id/${action}`, loadViewing, (req, res) => {
+      try {
+        fn(db, req.viewing.id, req.session.user, req.body.scheduled_at);
+        flash(req, `Viewing #${req.viewing.id} ${done} for ${String(req.body.scheduled_at).replace('T', ' ')}.`);
+        res.redirect(`/viewings/${req.viewing.id}`);
+      } catch (err) {
+        if (!err.code) throw err;
+        const status = { FORBIDDEN: 403, CLASH: 409, BAD_STATUS: 409, BAD_TIME: 422 }[err.code] || 400;
+        viewingPage(req, res, req.viewing, status, err.message, req.body);
+      }
+    });
+  }
 
   // ---------- US04 neighborhoods ----------
   app.get('/neighborhoods', (req, res) =>

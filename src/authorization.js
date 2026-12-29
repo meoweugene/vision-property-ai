@@ -101,6 +101,15 @@ function expireAuthorizations(db, now = today()) {
   return { expired: ended.length, paused };
 }
 
+// Sprint 3 – US12: authorizations that end within the next `days` days (today included), soonest first.
+function endingSoon(db, now = today(), days = 14) {
+  const until = today(new Date(new Date(`${now}T12:00:00`).getTime() + days * 864e5));
+  return db.prepare(`SELECT a.*, p.reference_code, p.title, p.status AS property_status,
+    CAST(julianday(a.end_date) - julianday(?) AS INTEGER) AS days_left
+    FROM listing_authorization a JOIN property p ON p.id = a.property_id
+    WHERE a.status = 'Active' AND a.end_date >= ? AND a.end_date <= ? ORDER BY a.end_date, p.reference_code`).all(now, now, until);
+}
+
 // Runs the expiry job now and then once a day.
 function startExpiryJob(db, { log = console.log, intervalMs = 24 * 60 * 60 * 1000 } = {}) {
   const run = () => {
@@ -115,5 +124,5 @@ function startExpiryJob(db, { log = console.log, intervalMs = 24 * 60 * 60 * 100
 
 module.exports = {
   today, AUTH_TYPES, validateAuthorization, recordAuthorization, listAuthorizations, activeAuthorization,
-  publishProperty, expireAuthorizations, startExpiryJob,
+  publishProperty, expireAuthorizations, startExpiryJob, endingSoon,
 };

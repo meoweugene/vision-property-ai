@@ -57,7 +57,7 @@
  "err.when": "Choose a date and time in the future.",
  "err.language": "Choose the contact language.",
  "err.kvkk": "KVKK consent is required to send the request.",
- "foot.demo": "Vision Property AI · Sprint 2 increment · demo data only",
+ "foot.demo": "Vision Property AI · v1.0 · MVP · demo data only",
  "match.title": "Search in your own words",
  "match.placeholder": "e.g. Near the beach in Altınkum, 2+1 with a pool, up to 110,000 euros, for holidays",
  "match.button": "Find homes",

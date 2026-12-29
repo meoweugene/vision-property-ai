@@ -57,7 +57,7 @@
  "err.when": "Gelecekte bir tarih ve saat seçin.",
  "err.language": "İletişim dilini seçin.",
  "err.kvkk": "Talebi gönderebilmek için KVKK onayı gereklidir.",
- "foot.demo": "Vision Property AI · Sprint 2 artımı · yalnızca örnek veri",
+ "foot.demo": "Vision Property AI · v1.0 · MVP · yalnızca örnek veri",
  "match.title": "Kendi cümlenizle arayın",
  "match.placeholder": "Örn. Altınkum'da denize yakın, havuzlu 2+1, en fazla 110.000 euro, tatil için",
  "match.button": "Evleri bul",
