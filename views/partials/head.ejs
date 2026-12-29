@@ -14,6 +14,7 @@
     <a href="/" class="<%= path === '/' ? 'on' : '' %>">Dashboard</a>
     <a href="/properties" class="<%= path.startsWith('/properties') ? 'on' : '' %>">Properties</a>
     <a href="/sellers" class="<%= path.startsWith('/sellers') ? 'on' : '' %>">Sellers</a>
+    <a href="/viewings" class="<%= path.startsWith('/viewings') ? 'on' : '' %>">Viewings</a>
     <a href="/neighborhoods" class="<%= path.startsWith('/neighborhoods') ? 'on' : '' %>">Neighborhoods</a>
     <% if (user.role === 'Manager') { %><a href="/staff" class="<%= path.startsWith('/staff') ? 'on' : '' %>">Staff</a><% } %>
   </nav>

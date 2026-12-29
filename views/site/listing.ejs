@@ -21,4 +21,23 @@
     <p class="sea"><%= t('listing.sea') %>: <%= p.sea_proximity_summary || '–' %></p>
   </section>
 </div>
+<section class="card" id="viewing">
+  <h2><%= t('viewing.title') %></h2>
+  <p class="muted"><%= t('viewing.intro') %></p>
+  <% if (sent) { %><div class="flash"><%= t('viewing.sent') %></div><% } %>
+  <form method="post" action="/listings/<%= p.reference_code %>/viewings" class="form grid2">
+    <label class="wide"><%= t('viewing.name') %><input name="full_name" value="<%= form.full_name || '' %>"><% if (errors.full_name) { %><span class="err"><%= t(errors.full_name) %></span><% } %></label>
+    <label><%= t('viewing.email') %><input name="email" type="email" value="<%= form.email || '' %>"><% if (errors.email) { %><span class="err"><%= t(errors.email) %></span><% } %></label>
+    <label><%= t('viewing.phone') %><input name="phone" value="<%= form.phone || '' %>"><% if (errors.phone) { %><span class="err"><%= t(errors.phone) %></span><% } %></label>
+    <% if (errors.contact) { %><span class="err wide"><%= t(errors.contact) %></span><% } %>
+    <label><%= t('viewing.type') %><select name="appointment_type"><option value=""></option>
+      <% types.forEach(function (x) { %><option value="<%= x %>" <%= form.appointment_type === x ? 'selected' : '' %>><%= t('viewing.' + x) %></option><% }) %></select><% if (errors.appointment_type) { %><span class="err"><%= t(errors.appointment_type) %></span><% } %></label>
+    <label><%= t('viewing.when') %><input type="datetime-local" name="preferred_at" value="<%= form.preferred_at || '' %>"><% if (errors.preferred_at) { %><span class="err"><%= t(errors.preferred_at) %></span><% } %></label>
+    <label><%= t('viewing.language') %><select name="preferred_language">
+      <% ['TR','EN','DE'].forEach(function (x) { %><option <%= (form.preferred_language || '').toUpperCase() === x ? 'selected' : '' %>><%= x %></option><% }) %></select><% if (errors.preferred_language) { %><span class="err"><%= t(errors.preferred_language) %></span><% } %></label>
+    <label class="wide check"><input type="checkbox" name="kvkk" value="yes" <%= form.kvkk === 'yes' ? 'checked' : '' %>> <%= t('viewing.kvkk') %><% if (errors.kvkk) { %><span class="err"><%= t(errors.kvkk) %></span><% } %></label>
+    <label class="wide check"><input type="checkbox" name="iys" value="yes" <%= form.iys === 'yes' ? 'checked' : '' %>> <%= t('viewing.iys') %></label>
+    <div class="actions"><button class="btn" type="submit" id="viewing-btn"><%= t('viewing.send') %></button></div>
+  </form>
+</section>
 <%- include('foot') %>
