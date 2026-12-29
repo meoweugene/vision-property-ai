@@ -1,11 +1,13 @@
 {
   "name": "vision-property-ai",
-  "version": "0.2.0",
-  "description": "Vision Property AI – office panel and buyer site (Sprint 2 increment)",
+  "version": "1.0.0",
+  "description": "Vision Property AI – office panel and buyer site (MVP, v1.0)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "test": "node --test \"test/**/*.test.js\"",
+    "test:system": "node --test --test-concurrency=1 \"test-system/*.test.js\"",
+    "test:all": "npm test && npm run test:system",
     "coverage": "node --test --experimental-test-coverage \"test/**/*.test.js\""
   },
   "license": "UNLICENSED",

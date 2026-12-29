@@ -1,6 +1,24 @@
-# Vision Property AI – Office Panel and Buyer Site (Sprint 2 increment)
+# Vision Property AI – v1.0 (MVP)
 
-CSE 305 Software Engineering · Assignment #3 and #4 · Team: Kübra Ardıç, Sena Buse Bayram
+CSE 305 Software Engineering · Assignments #3–#5 · Team: Kübra Ardıç, Sena Buse Bayram
+
+Vision Property AI is the web platform of Vision Turkish Properties (Didim): a public buyer site that shows only
+EİDS-authorized listings, searches them by filters or by a sentence in Turkish, English or German, and takes viewing
+requests with KVKK / İYS consent; and an office panel in which consultants keep sellers, properties, authorizations,
+viewings and consents. A short user manual is in [docs/USER_MANUAL.md](docs/USER_MANUAL.md).
+
+## Sprint 3 – MVP (30 Dec 2026 – 12 Jan 2027)
+
+> Buyers find homes in their own words, with personal data protected, and consultants confirm viewings.
+
+| Story | What works |
+|---|---|
+| US15 Natural-language search | `/match`: a sentence in TR / EN / DE becomes criteria (budget + currency, rooms, type, neighborhood, purpose, urgency, sea, pool, garden); the buyer can correct them. Rule-based parser by default; an OpenAI-compatible model is used when `AI_API_KEY` is set (fallback to the parser on any error) |
+| US16a Top-3 matches | Deterministic score with the client's weights (budget 25, location 20, features 20, lifestyle 15, purpose 10, extras 10) over published + authorized listings; three results with “why it fits” and trade-offs in the buyer's language |
+| US17 Data masking | Names, phone numbers and e-mails become `[NAME]`, `[PHONE]`, `[EMAIL]` before the model call; only masked text is logged (`ai_log`) and stored (`search_profile`); the sentence is sent with POST, never in the URL |
+| US23 Confirm viewing | Viewing detail page with buyer summary and search profile; only the Consultant role confirms or reschedules; no two confirmed viewings of one consultant within 60 minutes |
+| US12 Renewal alert | Dashboard lists EİDS authorizations ending within 14 days |
+
 
 ## Sprint 2 (7 – 18 Dec 2026)
 
@@ -32,23 +50,39 @@ Sprint goal:
 | US08 Version history | Every price or status change writes a new `property_version` in the same transaction; properties and versions cannot be deleted or rewritten (database triggers) |
 
 
-## Run it
+## Install and run
 
-Requirements: Node.js 22.13 or newer (uses the built-in `node:sqlite` module).
+Requirements: Node.js 22.13 or newer (uses the built-in `node:sqlite` module). Google Chrome only for the system tests.
 
 ```bash
-npm install
-npm start            # buyer site http://localhost:3000/listings · office panel http://localhost:3000/login
-npm test             # 49 automated tests
-npm run coverage     # tests with line/branch coverage
+git clone https://github.com/meoweugene/vision-property-ai
+cd vision-property-ai
+git checkout v1.0
+npm ci                # or: npm install
+npm start             # buyer site http://localhost:3000/listings · office panel http://localhost:3000/login
 ```
+
+On a server, set at least `SESSION_SECRET` and `DB_FILE` (a path that is backed up) and run `npm start` behind a
+reverse proxy with HTTPS (for example nginx or Caddy) under a process manager (systemd or pm2).
+
+## Test
+
+```bash
+npm test              # 87 unit and integration tests (node:test, test doubles with node:test mock)
+npm run coverage      # the same with line / branch / function coverage
+npm run test:system   # 42 Selenium WebDriver system tests (ST-01 – ST-36, NFR-01 – NFR-03) in headless Chrome
+```
+
+The system tests start the whole application on a free port with its own database file. Selenium Manager finds
+Chrome and the matching ChromeDriver. To use a fixed browser and driver, set `CHROME_BIN` and `CHROMEDRIVER`
+(and `CHROME_EXTRA_ARGS` for extra Chrome flags). Results of the non-functional tests are written to `test-results/nfr.json`.
 
 Demo accounts (synthetic data only): `manager@vision.test` (Manager) and `consultant@vision.test` (Consultant).
 No password is stored in the code. On the first start the server creates the accounts with random passwords and
 prints them once in the terminal. To choose them yourself, set `DEMO_MANAGER_PASSWORD` and
 `DEMO_CONSULTANT_PASSWORD` before the first start. To start again from scratch, delete `vision.db`.
 
-Environment variables: `PORT` (default 3000), `DB_FILE` (default `vision.db`), `SESSION_SECRET` (set it in any shared environment), `DEMO_MANAGER_PASSWORD`, `DEMO_CONSULTANT_PASSWORD`.
+Environment variables: `PORT` (default 3000), `DB_FILE` (default `vision.db`), `SESSION_SECRET` (set it in any shared environment), `DEMO_MANAGER_PASSWORD`, `DEMO_CONSULTANT_PASSWORD`, `AI_API_KEY` / `AI_MODEL` / `AI_BASE_URL` (optional OpenAI-compatible model for US15), `EXCHANGE_RATES` (e.g. `EUR=40,GBP=47`; the built-in values are demo rates).
 
 ## Structure
 
@@ -62,12 +96,18 @@ src/search.js        buyer search over published + authorized listings (Sprint 2
 src/i18n.js          TR / EN / DE texts and language choice (Sprint 2)
 src/viewings.js      viewing requests (Sprint 2)
 src/consent.js       KVKK / İYS consent records and messaging check (Sprint 2)
+src/masking.js       personal data masking (Sprint 3)
+src/criteria.js      rule-based TR / EN / DE criteria parser, exchange rates (Sprint 3)
+src/ai.js            AI middleware: masking → provider or parser → ai_log, search profiles (Sprint 3)
+src/matching.js      top-3 scoring with fits and trade-offs (Sprint 3)
 src/app.js           Express routes, login and role checks
 src/seed.js          demo agency, two staff accounts, 8 Didim neighborhoods, 3 sellers, 7 properties (5 published)
 locales/             tr.json, en.json, de.json
 views/               server-rendered pages (EJS)
 public/style.css     navy + yellow theme of the approved v8.6 design
-test/                node:test unit, database and HTTP tests (supertest)
+test/                node:test unit (test/unit, with test doubles), database and HTTP tests (supertest)
+test-system/         Selenium WebDriver system and non-functional tests
+docs/                user manual with screenshots
 ```
 
 ## Notes
