@@ -73,10 +73,11 @@ function createProperty(db, p, consultantId) {
   return transaction(db, () => {
     const code = nextReferenceCode(db);
     const r = db.prepare(`INSERT INTO property (reference_code, title, property_type, build_status, price_try, rooms,
-      net_area_sqm, gross_area_sqm, floor, facade_direction, monthly_dues, status, seller_id, neighborhood_id, created_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Draft', ?, ?, ?)`).run(code, p.title, p.property_type, p.build_status,
+      net_area_sqm, gross_area_sqm, floor, facade_direction, monthly_dues, status, seller_id, neighborhood_id, created_by,
+      has_pool, has_garden, sea_distance_m)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Draft', ?, ?, ?, ?, ?, ?)`).run(code, p.title, p.property_type, p.build_status,
       p.price_try, p.rooms, p.net_area_sqm, p.gross_area_sqm, p.floor ?? null, p.facade_direction ?? null, p.monthly_dues ?? null,
-      p.seller_id, p.neighborhood_id, consultantId ?? null);
+      p.seller_id, p.neighborhood_id, consultantId ?? null, p.has_pool ? 1 : 0, p.has_garden ? 1 : 0, p.sea_distance_m ?? null);
     const id = Number(r.lastInsertRowid);
     appendVersion(db, id, p.price_try, 'Draft', 'Property registered', consultantId);
     return { id, reference_code: code };

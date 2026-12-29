@@ -9,8 +9,13 @@ const search = require('./search');
 const { languageMiddleware } = require('./i18n');
 const viewings = require('./viewings');
 const consent = require('./consent');
+const ai = require('./ai');
+const matching = require('./matching');
+const criteriaLib = require('./criteria');
 
-function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only-secret-change-me' } = {}) {
+function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only-secret-change-me', aiProvider } = {}) {
+  // US15: a language-model provider when AI_API_KEY is set, otherwise the rule-based parser. Tests pass a test double.
+  const provider = aiProvider !== undefined ? aiProvider : ai.providerFromEnv();
   const app = express();
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
@@ -85,13 +90,42 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only
     listingPage(req, res, p);
   });
 
+  // ---------- US15 / US16a / US17 natural-language search with top-3 matches ----------
+  app.use('/match', languageMiddleware);
+  const matchPage = (req, res, profile, status = 200) => {
+    const criteria = profile ? criteriaLib.normalizeCriteria(profile, { neighborhoods: repo.listNeighborhoods(db) }) : null;
+    res.status(status).render('site/match', { title: res.locals.t('match.title'), q: req.query.q || '', profile, criteria,
+      matches: criteria ? matching.topMatches(db, criteria) : [], neighborhoods: repo.listNeighborhoods(db), types: v.PROPERTY_TYPES,
+      rooms: search.ROOMS, purposes: criteriaLib.PURPOSES, urgencies: criteriaLib.URGENCIES, currencies: criteriaLib.CURRENCIES,
+      empty: status === 422 });
+  };
+  app.get('/match', async (req, res, next) => {
+    try {
+      const q = String(req.query.q || '').trim();
+      if (!q) return matchPage(req, res, null, req.query.q !== undefined ? 422 : 200);
+      if (q.length > 600) return matchPage(req, res, null, 422);
+      const extracted = await ai.extractCriteria(db, q, res.locals.lang, { provider, neighborhoods: repo.listNeighborhoods(db) });
+      const id = ai.saveSearchProfile(db, extracted, res.locals.lang);
+      req.session.profileId = id;
+      matchPage(req, res, ai.getSearchProfile(db, id));
+    } catch (err) { next(err); }
+  });
+  // The buyer corrects the extracted criteria (US15 acceptance criterion).
+  app.post('/match', (req, res) => {
+    const criteria = criteriaLib.normalizeCriteria(req.body, { neighborhoods: repo.listNeighborhoods(db) });
+    const previous = req.session.profileId ? ai.getSearchProfile(db, req.session.profileId) : null;
+    const id = ai.saveSearchProfile(db, { criteria, masked: previous ? previous.masked_text : '(corrected)', source: 'Corrected' }, res.locals.lang);
+    req.session.profileId = id;
+    matchPage(req, res, ai.getSearchProfile(db, id));
+  });
+
   // ---------- US22 viewing request (+ US29 consent records) ----------
   app.post('/listings/:ref/viewings', (req, res) => {
     const p = search.getPublicListing(db, req.params.ref);
     if (!p) return res.status(404).render('site/missing', { title: res.locals.t('listing.notfound') });
     const { value, errors } = viewings.validateViewingRequest(req.body);
     if (Object.keys(errors).length) return listingPage(req, res, p, 422, { form: req.body, errors });
-    viewings.requestViewing(db, p.reference_code, value);
+    viewings.requestViewing(db, p.reference_code, { ...value, search_profile_id: req.session.profileId || null });
     res.redirect(`/listings/${p.reference_code}?sent=1#viewing`);
   });
 

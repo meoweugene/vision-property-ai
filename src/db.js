@@ -1,4 +1,4 @@
-// Database layer for the Vision Property AI office panel (Sprint 1 + Sprint 2).
+// Database layer for the Vision Property AI office panel (Sprint 1 – Sprint 3).
 // SQLite is used for local development and the office demo; the schema uses
 // plain SQL so it can be moved to PostgreSQL without changing the domain rules.
 const { DatabaseSync } = require('node:sqlite');
@@ -157,11 +157,59 @@ CREATE TABLE IF NOT EXISTS message_log (
   created_by INTEGER REFERENCES consultant(id),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Sprint 3 ---------------------------------------------------------------
+-- US15: what the buyer asked for, as structured criteria. Only the masked text is stored (US17).
+CREATE TABLE IF NOT EXISTS search_profile (
+  id INTEGER PRIMARY KEY,
+  masked_text TEXT NOT NULL,
+  language TEXT NOT NULL CHECK (language IN ('tr', 'en', 'de')),
+  budget_max_try INTEGER,
+  budget_amount INTEGER,
+  currency TEXT CHECK (currency IN ('TRY', 'EUR', 'GBP')),
+  rooms TEXT,
+  property_type TEXT,
+  neighborhood_id INTEGER REFERENCES neighborhood(id),
+  purpose TEXT CHECK (purpose IN ('Living', 'Holiday', 'Investment', 'Retirement')),
+  urgency TEXT CHECK (urgency IN ('Now', 'Within6Months', 'Later')),
+  near_sea INTEGER NOT NULL DEFAULT 0,
+  wants_pool INTEGER NOT NULL DEFAULT 0,
+  wants_garden INTEGER NOT NULL DEFAULT 0,
+  source TEXT NOT NULL CHECK (source IN ('RuleBased', 'AiProvider', 'Corrected')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- US17: every call to the language service is logged with the masked text only.
+CREATE TABLE IF NOT EXISTS ai_log (
+  id INTEGER PRIMARY KEY,
+  provider TEXT NOT NULL,
+  masked_input TEXT NOT NULL,
+  outcome TEXT NOT NULL CHECK (outcome IN ('Ok', 'Fallback', 'Skipped')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `;
+
+// Columns added after the first release are added to an existing database file too.
+const ADDED_COLUMNS = [
+  ['property', 'has_pool', 'INTEGER NOT NULL DEFAULT 0'],          // US16a
+  ['property', 'has_garden', 'INTEGER NOT NULL DEFAULT 0'],        // US16a
+  ['property', 'sea_distance_m', 'INTEGER'],                       // US16a
+  ['appointment', 'consultant_id', 'INTEGER REFERENCES consultant(id)'], // US23
+  ['appointment', 'scheduled_at', 'TEXT'],                         // US23
+  ['appointment', 'search_profile_id', 'INTEGER REFERENCES search_profile(id)'], // US23
+];
+
+function migrate(db) {
+  for (const [table, column, type] of ADDED_COLUMNS) {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+    if (!cols.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
+}
 
 function openDatabase(file = ':memory:') {
   const db = new DatabaseSync(file);
   db.exec(SCHEMA);
+  migrate(db);
   return db;
 }
 

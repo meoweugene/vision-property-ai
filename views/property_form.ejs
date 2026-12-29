@@ -20,6 +20,9 @@
   <label>Floor <em>(optional)</em><input name="floor" value="<%= form.floor || '' %>"></label>
   <label>Facade direction <em>(optional)</em><input name="facade_direction" value="<%= form.facade_direction || '' %>" placeholder="South"></label>
   <label>Monthly dues TRY <em>(optional)</em><input name="monthly_dues" inputmode="numeric" value="<%= form.monthly_dues || '' %>"></label>
+  <label>Distance to the sea, m <em>(optional)</em><input name="sea_distance_m" inputmode="numeric" value="<%= form.sea_distance_m ?? '' %>"><%- include('partials/err', { field: 'sea_distance_m' }) %></label>
+  <label class="check"><input type="checkbox" name="has_pool" value="yes" <%= form.has_pool === 'yes' ? 'checked' : '' %>> Pool</label>
+  <label class="check"><input type="checkbox" name="has_garden" value="yes" <%= form.has_garden === 'yes' ? 'checked' : '' %>> Garden</label>
   <div class="wide actions"><button class="btn" type="submit">Save as Draft</button><a class="btn ghost" href="/properties">Cancel</a></div>
 </form>
 <%- include('partials/foot') %>

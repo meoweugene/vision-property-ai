@@ -6,6 +6,7 @@ const ROOMS = ['1+1', '2+1', '3+1', '4+1', '5+1'];
 
 const PUBLIC_SELECT = `SELECT p.id, p.reference_code, p.title, p.property_type, p.build_status, p.price_try, p.rooms,
   p.net_area_sqm, p.gross_area_sqm, p.floor, p.facade_direction, p.monthly_dues, p.status,
+  p.has_pool, p.has_garden, p.sea_distance_m,
   n.id AS neighborhood_id, n.name AS neighborhood_name, n.district, n.description AS neighborhood_description,
   n.sea_proximity_summary
   FROM property p JOIN neighborhood n ON n.id = p.neighborhood_id

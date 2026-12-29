@@ -72,6 +72,9 @@ function validateProperty(input) {
     monthly_dues: positiveNumber(input.monthly_dues),
     seller_id: Number(input.seller_id) || null,
     neighborhood_id: Number(input.neighborhood_id) || null,
+    has_pool: input.has_pool === 'yes' ? 1 : 0,          // Sprint 3 (US16a)
+    has_garden: input.has_garden === 'yes' ? 1 : 0,
+    sea_distance_m: text(input.sea_distance_m) === '' ? null : Number(text(input.sea_distance_m)),
   };
   const errors = {};
   if (!value.title) errors.title = 'Title is required.';
@@ -86,6 +89,8 @@ function validateProperty(input) {
     errors.gross_area_sqm = 'Gross area cannot be smaller than net area.';
   if (!value.seller_id) errors.seller_id = 'Choose the seller.';
   if (!value.neighborhood_id) errors.neighborhood_id = 'Choose the neighborhood.';
+  if (value.sea_distance_m !== null && (!Number.isInteger(value.sea_distance_m) || value.sea_distance_m < 0 || value.sea_distance_m > 50000))
+    errors.sea_distance_m = 'Distance to the sea must be a whole number of metres between 0 and 50,000.';
   if (value.price_try) value.price_try = Math.round(value.price_try);
   if (value.monthly_dues) value.monthly_dues = Math.round(value.monthly_dues);
   return { value, errors };
