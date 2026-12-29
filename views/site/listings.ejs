@@ -1,7 +1,6 @@
 <%- include('head') %>
 <section class="hero"><h1><%= t('site.tagline') %></h1><p><%= t('site.subtitle') %></p></section>
-<form class="card form nl" method="get" action="/match" id="nl-form">
-  <input type="hidden" name="lang" value="<%= lang %>">
+<form class="card form nl" method="post" action="/match/search?lang=<%= lang %>" id="nl-form">
   <label><%= t('match.title') %><textarea name="q" rows="2" maxlength="600" placeholder="<%= t('match.placeholder') %>"></textarea></label>
   <div class="actions"><button class="btn" type="submit" id="nl-btn"><%= t('match.button') %></button><span class="muted small"><%= t('match.privacy') %></span></div>
 </form>
