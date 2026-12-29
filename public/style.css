@@ -121,3 +121,16 @@ table.compact td, table.compact th { padding: 6px 8px; font-size: 13px; }
 @media (max-width: 900px) { .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cards { grid-template-columns: 1fr; } }
 .form label.check { display: flex; gap: 8px; align-items: flex-start; font-weight: 500; }
 .form label.check input { width: auto; margin-top: 3px; }
+/* Sprint 3 – natural-language search */
+textarea { display: block; width: 100%; margin-top: 4px; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 9px; font: inherit; resize: vertical; }
+.nl .actions { display: flex; gap: 12px; align-items: center; }
+.sr { position: absolute; left: -9999px; }
+.checks { display: flex; gap: 16px; grid-column: 1 / -1; margin-bottom: 10px; }
+.match h3 { font-size: 16px; }
+.match .rank { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--yellow); color: var(--navy); font-size: 13px; }
+.match .score { white-space: nowrap; color: var(--navy); }
+.match .ft { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.match ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+.fits li { color: var(--green); }
+.trades li { color: var(--amber); }
+.kicker { text-transform: uppercase; letter-spacing: .05em; font-size: 11px; font-weight: 700; color: var(--muted); }

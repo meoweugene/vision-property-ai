@@ -67,6 +67,10 @@ function seed(db, { log = console.log } = {}) {
     ['Çamlık 4+1 detached villa with garden', 'Villa', 'Resale', 7400000, '4+1', 190, 220, 'Çamlık', s2],
   ].map(([title, property_type, build_status, price_try, rooms, net, gross, n, seller]) => repo.createProperty(db, { ...base, title,
     property_type, build_status, price_try, rooms, net_area_sqm: net, gross_area_sqm: gross, seller_id: seller, neighborhood_id: nb[n] }, consultant).id);
+  // Sprint 3 (US16a): distance to the sea and extras of the demo listings.
+  const setExtras = db.prepare('UPDATE property SET sea_distance_m = ?, has_pool = ?, has_garden = ? WHERE id = ?');
+  [[p1.id, 400, 0, 0], [p2, 350, 1, 0], [p3.id, 2500, 1, 1], [extra[0], 300, 0, 0], [extra[1], 1200, 0, 0],
+    [extra[2], 600, 1, 1], [extra[3], 1800, 1, 1]].forEach(([id, sea, pool, garden]) => setExtras.run(sea, pool, garden, id));
   const toPublish = [p1.id, p2, ...extra.slice(0, 3)];
   toPublish.forEach((id, i) => {
     auth.recordAuthorization(db, id, { immovable_no: `DEMO-TN-${1000 + id}`, eids_verification_code: `DEMO-EIDS-${2000 + id}`,

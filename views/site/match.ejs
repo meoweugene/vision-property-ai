@@ -1,0 +1,46 @@
+<%- include('head') %>
+<section class="hero"><h1><%= t('match.title') %></h1><p><%= t('match.privacy') %></p></section>
+<form class="card form" method="get" action="/match" id="match-form">
+  <input type="hidden" name="lang" value="<%= lang %>">
+  <label><span class="sr"><%= t('match.title') %></span><textarea name="q" id="q" rows="3" maxlength="600" placeholder="<%= t('match.placeholder') %>"><%= q %></textarea></label>
+  <% if (empty) { %><span class="err"><%= t('match.empty') %></span><% } %>
+  <div class="actions"><button class="btn" type="submit" id="match-btn"><%= t('match.button') %></button></div>
+</form>
+<% if (profile) { %>
+<div class="two">
+  <section class="card" id="criteria">
+    <h2><%= t('match.understood') %></h2>
+    <p class="muted small"><%= t('match.yourtext') %>: “<%= profile.masked_text %>”</p>
+    <form method="post" action="/match?lang=<%= lang %>" class="form grid2">
+      <label><%= t('crit.budget') %><input name="budget_amount" id="crit-budget" inputmode="numeric" value="<%= criteria.budget_amount || '' %>"></label>
+      <label><%= t('crit.currency') %><select name="currency"><% currencies.forEach(function (x) { %><option <%= criteria.currency === x ? 'selected' : '' %>><%= x %></option><% }) %></select></label>
+      <label><%= t('filter.rooms') %><select name="rooms" id="crit-rooms"><option value=""><%= t('crit.any') %></option><% rooms.forEach(function (x) { %><option <%= criteria.rooms === x ? 'selected' : '' %>><%= x %></option><% }) %></select></label>
+      <label><%= t('filter.type') %><select name="property_type"><option value=""><%= t('crit.any') %></option><% types.forEach(function (x) { %><option value="<%= x %>" <%= criteria.property_type === x ? 'selected' : '' %>><%= t('type.' + x) %></option><% }) %></select></label>
+      <label><%= t('filter.neighborhood') %><select name="neighborhood_id" id="crit-neighborhood"><option value=""><%= t('crit.any') %></option><% neighborhoods.forEach(function (n) { %><option value="<%= n.id %>" <%= criteria.neighborhood_id === n.id ? 'selected' : '' %>><%= n.name %></option><% }) %></select></label>
+      <label><%= t('crit.purpose') %><select name="purpose"><option value=""><%= t('crit.any') %></option><% purposes.forEach(function (x) { %><option value="<%= x %>" <%= criteria.purpose === x ? 'selected' : '' %>><%= t('purpose.' + x) %></option><% }) %></select></label>
+      <label><%= t('crit.urgency') %><select name="urgency"><option value=""><%= t('crit.any') %></option><% urgencies.forEach(function (x) { %><option value="<%= x %>" <%= criteria.urgency === x ? 'selected' : '' %>><%= t('urgency.' + x) %></option><% }) %></select></label>
+      <div class="checks">
+        <label class="check"><input type="checkbox" name="near_sea" value="yes" <%= criteria.near_sea ? 'checked' : '' %>> <%= t('crit.sea') %></label>
+        <label class="check"><input type="checkbox" name="wants_pool" value="yes" <%= criteria.wants_pool ? 'checked' : '' %>> <%= t('crit.pool') %></label>
+        <label class="check"><input type="checkbox" name="wants_garden" value="yes" <%= criteria.wants_garden ? 'checked' : '' %>> <%= t('crit.garden') %></label>
+      </div>
+      <div class="actions"><button class="btn ghost" type="submit" id="correct-btn"><%= t('match.correct') %></button></div>
+    </form>
+  </section>
+  <section id="matches">
+    <h2><%= t('match.top') %></h2>
+    <% if (!matches.length) { %><div class="card muted"><%= t('match.none') %></div><% } %>
+    <% matches.forEach(function (m, i) { var p = m.listing; %>
+    <div class="card match" data-ref="<%= p.reference_code %>">
+      <div class="row-head"><h3><span class="rank"><%= i + 1 %></span> <a href="/listings/<%= p.reference_code %>?lang=<%= lang %>"><%= p.reference_code %> · <%= p.title %></a></h3><span class="score"><%= t('match.score') %> <b><%= m.score %></b>/100</span></div>
+      <p class="muted"><b><%= Number(p.price_try).toLocaleString('tr-TR') %> ₺</b> · <%= p.neighborhood_name %> · <%= p.rooms %> · <%= t('type.' + p.property_type) %></p>
+      <div class="ft">
+        <div><small class="kicker"><%= t('match.fits') %></small><ul class="fits"><% m.fits.forEach(function (f) { %><li><%= t(f[0], f[1]) %></li><% }) %><% if (!m.fits.length) { %><li class="muted">–</li><% } %></ul></div>
+        <div><small class="kicker"><%= t('match.tradeoffs') %></small><ul class="trades"><% m.tradeoffs.forEach(function (f) { %><li><%= t(f[0], f[1]) %></li><% }) %><% if (!m.tradeoffs.length) { %><li class="muted">–</li><% } %></ul></div>
+      </div>
+    </div>
+    <% }) %>
+  </section>
+</div>
+<% } %>
+<%- include('foot') %>

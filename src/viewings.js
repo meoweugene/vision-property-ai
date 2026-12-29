@@ -46,8 +46,8 @@ function requestViewing(db, referenceCode, v) {
     for (const channel of ['WhatsApp', 'SMS'])
       consent.recordConsent(db, { subject_type: 'Buyer', subject_id: buyerId, consent_type: 'IYS', channel, granted: v.iys,
         source: `Viewing request ${listing.reference_code}` });
-    const id = Number(db.prepare(`INSERT INTO appointment (property_id, buyer_id, appointment_type, preferred_at, status)
-      VALUES (?, ?, ?, ?, 'Pending')`).run(listing.id, buyerId, v.appointment_type, v.preferred_at).lastInsertRowid);
+    const id = Number(db.prepare(`INSERT INTO appointment (property_id, buyer_id, appointment_type, preferred_at, status, search_profile_id)
+      VALUES (?, ?, ?, ?, 'Pending', ?)`).run(listing.id, buyerId, v.appointment_type, v.preferred_at, v.search_profile_id ?? null).lastInsertRowid);
     return { appointmentId: id, buyerId };
   });
 }

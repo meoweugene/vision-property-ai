@@ -10,6 +10,7 @@
       <dt>Area</dt><dd><%= p.net_area_sqm %> m² net · <%= p.gross_area_sqm %> m² gross</dd>
       <dt>Floor</dt><dd><%= p.floor || '–' %></dd>
       <dt>Facade</dt><dd><%= p.facade_direction || '–' %></dd>
+      <dt>Sea · extras</dt><dd><%= p.sea_distance_m != null ? p.sea_distance_m + ' m to the sea' : '–' %><%= p.has_pool ? ' · pool' : '' %><%= p.has_garden ? ' · garden' : '' %></dd>
       <dt>Monthly dues</dt><dd><%= p.monthly_dues ? Number(p.monthly_dues).toLocaleString('tr-TR') + ' ₺' : '–' %></dd>
       <dt>Seller</dt><dd><%= p.seller_name %> (<%= p.seller_language %>)</dd>
       <dt>Registered by</dt><dd><%= p.created_by_name || '–' %> · <%= p.created_at %></dd>

@@ -1,5 +1,10 @@
 <%- include('head') %>
 <section class="hero"><h1><%= t('site.tagline') %></h1><p><%= t('site.subtitle') %></p></section>
+<form class="card form nl" method="get" action="/match" id="nl-form">
+  <input type="hidden" name="lang" value="<%= lang %>">
+  <label><%= t('match.title') %><textarea name="q" rows="2" maxlength="600" placeholder="<%= t('match.placeholder') %>"></textarea></label>
+  <div class="actions"><button class="btn" type="submit" id="nl-btn"><%= t('match.button') %></button><span class="muted small"><%= t('match.privacy') %></span></div>
+</form>
 <form class="card form filters" method="get" action="/listings" id="search-form">
   <input type="hidden" name="lang" value="<%= lang %>">
   <label><%= t('filter.neighborhood') %><select name="neighborhood_id"><option value=""><%= t('filter.any') %></option>
