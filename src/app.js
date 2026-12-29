@@ -94,16 +94,17 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only
   app.use('/match', languageMiddleware);
   const matchPage = (req, res, profile, status = 200) => {
     const criteria = profile ? criteriaLib.normalizeCriteria(profile, { neighborhoods: repo.listNeighborhoods(db) }) : null;
-    res.status(status).render('site/match', { title: res.locals.t('match.title'), q: req.query.q || '', profile, criteria,
+    res.status(status).render('site/match', { title: res.locals.t('match.title'), q: profile ? profile.masked_text : '', profile, criteria,
       matches: criteria ? matching.topMatches(db, criteria) : [], neighborhoods: repo.listNeighborhoods(db), types: v.PROPERTY_TYPES,
       rooms: search.ROOMS, purposes: criteriaLib.PURPOSES, urgencies: criteriaLib.URGENCIES, currencies: criteriaLib.CURRENCIES,
       empty: status === 422 });
   };
-  app.get('/match', async (req, res, next) => {
+  // DF-03: the sentence may hold personal data, so it is sent with POST (never in the URL) and only the masked text is shown again.
+  app.get('/match', (req, res) => matchPage(req, res, req.session.profileId ? ai.getSearchProfile(db, req.session.profileId) : null));
+  app.post('/match/search', async (req, res, next) => {
     try {
-      const q = String(req.query.q || '').trim();
-      if (!q) return matchPage(req, res, null, req.query.q !== undefined ? 422 : 200);
-      if (q.length > 600) return matchPage(req, res, null, 422);
+      const q = String(req.body.q || '').trim();
+      if (!q || q.length > 600) return matchPage(req, res, null, 422);
       const extracted = await ai.extractCriteria(db, q, res.locals.lang, { provider, neighborhoods: repo.listNeighborhoods(db) });
       const id = ai.saveSearchProfile(db, extracted, res.locals.lang);
       req.session.profileId = id;
