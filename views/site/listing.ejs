@@ -1,0 +1,24 @@
+<%- include('head') %>
+<p><a href="/listings?lang=<%= lang %>"><%= t('listing.back') %></a></p>
+<div class="row-head"><h1><span class="ref"><%= p.reference_code %></span> <%= p.title %></h1><span class="badge Published big">✓ <%= t('listing.verified') %></span></div>
+<div class="two">
+  <section class="card">
+    <h2><%= t('listing.details') %></h2>
+    <dl class="facts">
+      <dt><%= t('listing.price') %></dt><dd><b><%= Number(p.price_try).toLocaleString('tr-TR') %> ₺</b></dd>
+      <dt><%= t('filter.type') %></dt><dd><%= t('type.' + p.property_type) %> · <%= t('build.' + p.build_status) %></dd>
+      <dt><%= t('listing.rooms') %></dt><dd><%= p.rooms %></dd>
+      <dt><%= t('listing.area') %></dt><dd><%= p.net_area_sqm %> m² <%= t('listing.net') %> · <%= p.gross_area_sqm %> m² <%= t('listing.gross') %></dd>
+      <dt><%= t('listing.floor') %></dt><dd><%= p.floor || '–' %></dd>
+      <dt><%= t('listing.facade') %></dt><dd><%= p.facade_direction || '–' %></dd>
+      <dt><%= t('listing.dues') %></dt><dd><%= p.monthly_dues ? Number(p.monthly_dues).toLocaleString('tr-TR') + ' ₺' : '–' %></dd>
+    </dl>
+  </section>
+  <section class="card nbcard">
+    <small class="kicker"><%= t('filter.neighborhood') %></small>
+    <h2><%= p.neighborhood_name %> <span class="muted">· <%= p.district %></span></h2>
+    <p><%= p.neighborhood_description || '' %></p>
+    <p class="sea"><%= t('listing.sea') %>: <%= p.sea_proximity_summary || '–' %></p>
+  </section>
+</div>
+<%- include('foot') %>

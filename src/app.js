@@ -5,6 +5,8 @@ const session = require('express-session');
 const repo = require('./repository');
 const v = require('./validation');
 const auth = require('./authorization');
+const search = require('./search');
+const { languageMiddleware } = require('./i18n');
 
 function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only-secret-change-me' } = {}) {
   const app = express();
@@ -63,6 +65,19 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only
       res.clearCookie('vision.sid');
       res.redirect('/login');
     });
+  });
+
+  // ---------- buyer site (no login): US13 search, US14 TR/DE/EN ----------
+  app.use('/listings', languageMiddleware);
+  app.get('/listings', (req, res) => {
+    const filters = search.parseFilters(req.query);
+    res.render('site/listings', { title: res.locals.t('nav.listings'), filters, results: search.searchListings(db, filters),
+      neighborhoods: repo.listNeighborhoods(db), types: v.PROPERTY_TYPES, builds: v.BUILD_STATUSES, rooms: search.ROOMS });
+  });
+  app.get('/listings/:ref', (req, res) => {
+    const p = search.getPublicListing(db, req.params.ref);
+    if (!p) return res.status(404).render('site/missing', { title: res.locals.t('listing.notfound') });
+    res.render('site/listing', { title: p.title, p });
   });
 
   app.use(requireLogin);

@@ -1,0 +1,30 @@
+<%- include('head') %>
+<section class="hero"><h1><%= t('site.tagline') %></h1><p><%= t('site.subtitle') %></p></section>
+<form class="card form filters" method="get" action="/listings" id="search-form">
+  <input type="hidden" name="lang" value="<%= lang %>">
+  <label><%= t('filter.neighborhood') %><select name="neighborhood_id"><option value=""><%= t('filter.any') %></option>
+    <% neighborhoods.forEach(function (n) { %><option value="<%= n.id %>" <%= filters.neighborhood_id === n.id ? 'selected' : '' %>><%= n.name %></option><% }) %></select></label>
+  <label><%= t('filter.type') %><select name="property_type"><option value=""><%= t('filter.any') %></option>
+    <% types.forEach(function (x) { %><option value="<%= x %>" <%= filters.property_type === x ? 'selected' : '' %>><%= t('type.' + x) %></option><% }) %></select></label>
+  <label><%= t('filter.rooms') %><select name="rooms"><option value=""><%= t('filter.any') %></option>
+    <% rooms.forEach(function (x) { %><option <%= filters.rooms === x ? 'selected' : '' %>><%= x %></option><% }) %></select></label>
+  <label><%= t('filter.build') %><select name="build_status"><option value=""><%= t('filter.any') %></option>
+    <% builds.forEach(function (x) { %><option value="<%= x %>" <%= filters.build_status === x ? 'selected' : '' %>><%= t('build.' + x) %></option><% }) %></select></label>
+  <label><%= t('filter.min') %><input name="min_price" inputmode="numeric" value="<%= filters.min_price || '' %>"></label>
+  <label><%= t('filter.max') %><input name="max_price" inputmode="numeric" value="<%= filters.max_price || '' %>"></label>
+  <div class="actions"><button class="btn" type="submit"><%= t('filter.search') %></button><a class="btn ghost" href="/listings?lang=<%= lang %>"><%= t('filter.reset') %></a></div>
+</form>
+<p class="count"><b><%= t('results.count', { n: results.length }) %></b></p>
+<% if (!results.length) { %><div class="card muted"><%= t('results.none') %></div><% } %>
+<div class="cards">
+<% results.forEach(function (p) { %>
+  <a class="listing card" href="/listings/<%= p.reference_code %>?lang=<%= lang %>">
+    <div class="pic"><span class="ref"><%= p.reference_code %></span><span class="verified">✓ <%= t('listing.verified') %></span></div>
+    <div class="price"><%= Number(p.price_try).toLocaleString('tr-TR') %> ₺</div>
+    <h3><%= p.title %></h3>
+    <p class="muted"><%= p.neighborhood_name %>, <%= p.district %></p>
+    <ul class="specs"><li><%= t('listing.rooms') %>: <b><%= p.rooms %></b></li><li><%= t('listing.area') %>: <b><%= p.net_area_sqm %> m²</b></li><li><%= t('type.' + p.property_type) %> · <%= t('build.' + p.build_status) %></li></ul>
+  </a>
+<% }) %>
+</div>
+<%- include('foot') %>
