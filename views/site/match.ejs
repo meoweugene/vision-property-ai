@@ -1,7 +1,6 @@
 <%- include('head') %>
 <section class="hero"><h1><%= t('match.title') %></h1><p><%= t('match.privacy') %></p></section>
-<form class="card form" method="get" action="/match" id="match-form">
-  <input type="hidden" name="lang" value="<%= lang %>">
+<form class="card form" method="post" action="/match/search?lang=<%= lang %>" id="match-form">
   <label><span class="sr"><%= t('match.title') %></span><textarea name="q" id="q" rows="3" maxlength="600" placeholder="<%= t('match.placeholder') %>"><%= q %></textarea></label>
   <% if (empty) { %><span class="err"><%= t('match.empty') %></span><% } %>
   <div class="actions"><button class="btn" type="submit" id="match-btn"><%= t('match.button') %></button></div>

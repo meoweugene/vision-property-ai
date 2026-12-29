@@ -90,6 +90,7 @@ test('ST-25 US15 (a) a sentence becomes criteria the buyer can see and correct',
 
 test('ST-26 US15 (b) an empty sentence is refused with a message', async () => {
   await d.get(`${app.base}/match?lang=en`);
+  await h.type(d, 'q', '', '#match-form');
   await h.click(d, '#match-btn');
   assert.match(await h.bodyText(d), /Please describe the home you are looking for/);
   assert.equal((await h.$$(d, '.match')).length, 0);
