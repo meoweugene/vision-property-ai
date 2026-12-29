@@ -7,7 +7,7 @@ EİDS-authorized listings, searches them by filters or by a sentence in Turkish,
 requests with KVKK / İYS consent; and an office panel in which consultants keep sellers, properties, authorizations,
 viewings and consents. A short user manual is in [docs/USER_MANUAL.md](docs/USER_MANUAL.md).
 
-## Sprint 3 – MVP (30 Dec 2026 – 12 Jan 2027)
+## Sprint 3 – MVP (29 Dec 2026 – 12 Jan 2027)
 
 > Buyers find homes in their own words, with personal data protected, and consultants confirm viewings.
 
