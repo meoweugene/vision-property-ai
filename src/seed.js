@@ -2,6 +2,7 @@
 // test data is anonymous or synthetic).
 const crypto = require('node:crypto');
 const repo = require('./repository');
+const auth = require('./authorization');
 
 // No password is written in the code. Use the environment variable if it is set,
 // otherwise generate a random one that is printed once on the server console.
@@ -55,6 +56,23 @@ function seed(db, { log = console.log } = {}) {
     seller_id: s2, neighborhood_id: nb['Yeşiltepe'] }, manager);
   repo.changeProperty(db, p1.id, { price_try: 3150000, status: 'Draft', change_reason: 'Seller lowered the price after valuation' }, consultant);
   repo.changeProperty(db, p3.id, { price_try: 5250000, status: 'Paused', change_reason: 'Seller abroad until March; listing on hold' }, manager);
+
+  // Sprint 2: EİDS authorizations (synthetic numbers) and published listings for the buyer site.
+  const plusDays = (n) => auth.today(new Date(Date.now() + n * 86400000));
+  const p2 = db.prepare("SELECT id FROM property WHERE title LIKE 'Mavişehir%'").get().id;
+  const extra = [
+    ['Altınkum 1+1 apartment 300 m from the beach', 'Apartment', 'Resale', 2150000, '1+1', 55, 62, 'Altınkum', s1],
+    ['Efeler 3+1 family apartment near schools', 'Apartment', 'Resale', 3650000, '3+1', 120, 135, 'Efeler', s3],
+    ['Akbük 2+1 garden flat in a pool complex', 'Apartment', 'New', 3480000, '2+1', 90, 100, 'Akbük', s3],
+    ['Çamlık 4+1 detached villa with garden', 'Villa', 'Resale', 7400000, '4+1', 190, 220, 'Çamlık', s2],
+  ].map(([title, property_type, build_status, price_try, rooms, net, gross, n, seller]) => repo.createProperty(db, { ...base, title,
+    property_type, build_status, price_try, rooms, net_area_sqm: net, gross_area_sqm: gross, seller_id: seller, neighborhood_id: nb[n] }, consultant).id);
+  const toPublish = [p1.id, p2, ...extra.slice(0, 3)];
+  toPublish.forEach((id, i) => {
+    auth.recordAuthorization(db, id, { immovable_no: `DEMO-TN-${1000 + id}`, eids_verification_code: `DEMO-EIDS-${2000 + id}`,
+      authorization_type: i % 2 ? 'NonExclusive' : 'Exclusive', start_date: plusDays(-20), end_date: plusDays(i === 4 ? 10 : 160) }, consultant);
+    auth.publishProperty(db, id, consultant);
+  });
 
   if (managerPw.length || consultantPw.length) {
     log('First start: demo accounts created. Note these passwords now, they are not shown again:');

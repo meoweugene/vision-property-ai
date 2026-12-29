@@ -23,13 +23,47 @@
   </section>
 </div>
 <div class="two">
+  <section class="card" id="eids">
+    <h2>EİDS authorization</h2>
+    <% if (publishError) { %><div class="alert"><%= publishError %></div><% } %>
+    <% if (activeAuth) { %>
+      <p class="okline">Active: <b><%= activeAuth.eids_verification_code %></b> · <%= activeAuth.authorization_type %> · <%= activeAuth.start_date %> → <%= activeAuth.end_date %></p>
+    <% } else { %>
+      <p class="warnline">No active authorization: this property cannot be published.</p>
+    <% } %>
+    <% if (['Draft', 'Paused'].includes(p.status)) { %>
+      <form method="post" action="/properties/<%= p.id %>/publish"><button class="btn" type="submit" id="publish-btn">Publish property</button></form>
+    <% } %>
+    <h3 style="margin-top:16px">Record authorization<%= activeAuth ? ' (renewal)' : '' %></h3>
+    <form method="post" action="/properties/<%= p.id %>/authorizations" class="form grid2">
+      <label>Immovable no. (taşınmaz no)<input name="immovable_no" value="<%= authForm.immovable_no || '' %>"><%- include('partials/err', { field: 'immovable_no' }) %></label>
+      <label>EİDS verification code<input name="eids_verification_code" value="<%= authForm.eids_verification_code || '' %>"><%- include('partials/err', { field: 'eids_verification_code' }) %></label>
+      <label>Type<select name="authorization_type"><option value="">Choose…</option>
+        <% authTypes.forEach(function (t) { %><option <%= authForm.authorization_type === t ? 'selected' : '' %>><%= t %></option><% }) %></select><%- include('partials/err', { field: 'authorization_type' }) %></label>
+      <label>Start date<input type="date" name="start_date" value="<%= authForm.start_date || '' %>"><%- include('partials/err', { field: 'start_date' }) %></label>
+      <label>End date<input type="date" name="end_date" value="<%= authForm.end_date || '' %>"><%- include('partials/err', { field: 'end_date' }) %></label>
+      <div class="actions"><button class="btn" type="submit" id="auth-btn">Save authorization</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Authorization history <span class="muted">(never deleted)</span></h2>
+    <table class="list compact"><thead><tr><th>Code</th><th>Type</th><th>Period</th><th>Status</th><th>By</th></tr></thead><tbody>
+    <% authorizations.forEach(function (a) { %>
+      <tr><td><b><%= a.eids_verification_code %></b><br><span class="muted"><%= a.immovable_no %></span></td><td><%= a.authorization_type %></td>
+      <td><%= a.start_date %> → <%= a.end_date %></td><td><span class="badge <%= a.status %>"><%= a.status %></span></td><td class="muted"><%= a.recorded_by_name || '–' %></td></tr>
+    <% }) %>
+    <% if (!authorizations.length) { %><tr><td colspan="5" class="muted">No authorization recorded yet.</td></tr><% } %>
+    </tbody></table>
+  </section>
+</div>
+<div class="two">
   <section class="card">
     <h2>Change price or status</h2>
     <form method="post" action="/properties/<%= p.id %>/change" class="form">
       <label>Price (TRY)<input name="price_try" inputmode="numeric" value="<%= form.price_try %>"><%- include('partials/err', { field: 'price_try' }) %></label>
       <label>Status<select name="status">
         <% statuses.forEach(function (s) { %><option <%= form.status === s ? 'selected' : '' %>><%= s %></option><% }) %>
-        <option disabled>Published – needs EİDS authorization (Sprint 2)</option></select><%- include('partials/err', { field: 'status' }) %></label>
+        <% if (form.status === 'Published') { %><option selected>Published</option><% } %></select><%- include('partials/err', { field: 'status' }) %></label>
       <label>Reason for the change<input name="change_reason" value="<%= form.change_reason || '' %>" placeholder="e.g. Seller lowered the price"><%- include('partials/err', { field: 'change_reason' }) %></label>
       <button class="btn" type="submit">Save new version</button>
     </form>

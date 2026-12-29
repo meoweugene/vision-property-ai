@@ -58,7 +58,7 @@ test('US05 + US04: a registered property is Draft and its page shows the neighbo
   const res = await agent.post('/properties').type('form').send({ title: 'Altınkum 1+1 near the beach', property_type: 'Apartment',
     build_status: 'Resale', price_try: '1.800.000', rooms: '1+1', net_area_sqm: '55', gross_area_sqm: '62', seller_id: '1', neighborhood_id: '1' }).expect(302);
   const page = await agent.get(res.headers.location).expect(200);
-  assert.match(page.text, /V104/);
+  assert.match(page.text, /V108/); // seed has V101–V107 since Sprint 2
   assert.match(page.text, />Draft</);
   assert.match(page.text, /Neighborhood card/);
   assert.match(page.text, /Altınkum/);
