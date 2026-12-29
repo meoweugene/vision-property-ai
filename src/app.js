@@ -1,9 +1,10 @@
-// Vision Property AI – office panel, Sprint 1 increment.
+// Vision Property AI – office panel and buyer site (Sprint 1 + Sprint 2 increment).
 const path = require('node:path');
 const express = require('express');
 const session = require('express-session');
 const repo = require('./repository');
 const v = require('./validation');
+const auth = require('./authorization');
 
 function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only-secret-change-me' } = {}) {
   const app = express();
@@ -151,9 +152,11 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only
   }
 
   // ---------- US08 version history ----------
-  const detail = (req, res, status = 200, errors = {}, form = null) => res.status(status).render('property', {
+  const detail = (req, res, status = 200, errors = {}, form = null, authForm = {}, publishError = null) => res.status(status).render('property', {
     title: req.property.reference_code, p: req.property, versions: repo.listVersions(db, req.property.id),
     errors, form: form || { price_try: req.property.price_try, status: req.property.status }, statuses: v.MANUAL_STATUSES,
+    authorizations: auth.listAuthorizations(db, req.property.id), activeAuth: auth.activeAuthorization(db, req.property.id),
+    authForm, authTypes: auth.AUTH_TYPES, publishError,
   });
 
   app.get('/properties/:id', loadProperty, (req, res) => detail(req, res));
@@ -165,7 +168,28 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET || 'dev-only
     res.redirect(`/properties/${req.property.id}`);
   });
 
-  // No route deletes a property or a version (US08).
+  // ---------- US09 EİDS authorization ----------
+  app.post('/properties/:id/authorizations', loadProperty, (req, res) => {
+    const { value, errors } = auth.validateAuthorization(req.body);
+    if (Object.keys(errors).length) return detail(req, res, 422, errors, null, req.body);
+    auth.recordAuthorization(db, req.property.id, value, req.session.user.id);
+    flash(req, `EİDS authorization ${value.eids_verification_code} recorded (valid until ${value.end_date}).`);
+    res.redirect(`/properties/${req.property.id}`);
+  });
+
+  // ---------- US10 publish only with an active authorization ----------
+  app.post('/properties/:id/publish', loadProperty, (req, res) => {
+    try {
+      const n = auth.publishProperty(db, req.property.id, req.session.user.id);
+      flash(req, `${req.property.reference_code} is now Published (version ${n}).`);
+      res.redirect(`/properties/${req.property.id}`);
+    } catch (err) {
+      if (!err.code) throw err;
+      detail(req, res, 409, {}, null, {}, err.message);
+    }
+  });
+
+  // No route deletes a property, a version or an authorization (US08, US09).
   app.use((req, res) => res.status(404).render('not_found', { title: 'Not found' }));
   return app;
 }

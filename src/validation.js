@@ -5,8 +5,8 @@ const SELLER_TYPES = ['ForeignOwner', 'LocalOwner', 'Contractor'];
 const LANGUAGES = ['TR', 'DE', 'EN'];
 const PROPERTY_TYPES = ['Apartment', 'Villa', 'Land'];
 const BUILD_STATUSES = ['New', 'Resale', 'OffPlan'];
-// Statuses a consultant may set by hand in Sprint 1. "Published" needs an active
-// EİDS authorization (US10, Sprint 2); "Sold" comes from a sale transaction (US28).
+// Statuses a consultant may set by hand. "Published" goes through the publish action,
+// which checks the EİDS authorization (US10); "Sold" comes from a sale transaction (US28).
 const MANUAL_STATUSES = ['Draft', 'Paused'];
 
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -100,7 +100,7 @@ function validateChange(input, current) {
   const errors = {};
   if (!value.price_try) errors.price_try = 'Price (TRY) must be greater than 0.';
   if (!MANUAL_STATUSES.includes(value.status) && value.status !== current.status)
-    errors.status = 'In Sprint 1 a property can only be set to Draft or Paused.';
+    errors.status = 'Use the Publish button to publish; here a property can only be set to Draft or Paused.';
   if (!value.change_reason) errors.change_reason = 'A reason is required for every change.';
   if (value.price_try) value.price_try = Math.round(value.price_try);
   if (!Object.keys(errors).length && value.price_try === current.price_try && value.status === current.status)

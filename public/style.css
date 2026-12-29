@@ -85,3 +85,15 @@ table.compact td, table.compact th { padding: 6px 8px; font-size: 13px; }
   .two, .grid { grid-template-columns: 1fr; }
   .top { flex-wrap: wrap; }
 }
+
+/* Sprint 2 */
+.okline { background: #ecfdf3; color: var(--green); padding: 8px 12px; border-radius: 8px; }
+.warnline { background: #fffaeb; color: var(--amber); padding: 8px 12px; border-radius: 8px; }
+.badge.Active { background: #ecfdf3; color: var(--green); }
+.badge.Expired { background: #fef3f2; color: var(--red); }
+.badge.Replaced, .badge.Cancelled { background: #f2f4f7; color: #344054; }
+.badge.Pending { background: #fffaeb; color: var(--amber); }
+.badge.Confirmed { background: #ecfdf3; color: var(--green); }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.grid2 .wide, .grid2 .actions { grid-column: 1 / -1; }
+@media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }

@@ -1,4 +1,4 @@
-// Database layer for the Vision Property AI office panel (Sprint 1).
+// Database layer for the Vision Property AI office panel (Sprint 1 + Sprint 2).
 // SQLite is used for local development and the office demo; the schema uses
 // plain SQL so it can be moved to PostgreSQL without changing the domain rules.
 const { DatabaseSync } = require('node:sqlite');
@@ -85,6 +85,78 @@ CREATE TRIGGER IF NOT EXISTS version_no_delete BEFORE DELETE ON property_version
 BEGIN SELECT RAISE(ABORT, 'Property versions cannot be deleted'); END;
 CREATE TRIGGER IF NOT EXISTS version_no_update BEFORE UPDATE ON property_version
 BEGIN SELECT RAISE(ABORT, 'Property versions are append-only'); END;
+
+-- Sprint 2 ---------------------------------------------------------------
+-- US09: EİDS authorization of a listing. A renewal is a new row (US11).
+CREATE TABLE IF NOT EXISTS listing_authorization (
+  id INTEGER PRIMARY KEY,
+  property_id INTEGER NOT NULL REFERENCES property(id),
+  immovable_no TEXT NOT NULL,
+  eids_verification_code TEXT NOT NULL,
+  authorization_type TEXT NOT NULL CHECK (authorization_type IN ('Exclusive', 'NonExclusive')),
+  start_date TEXT NOT NULL,
+  end_date TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Active' CHECK (status IN ('Active', 'Expired', 'Replaced')),
+  recorded_by INTEGER REFERENCES consultant(id),
+  recorded_at TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (end_date > start_date)
+);
+CREATE INDEX IF NOT EXISTS idx_auth_property ON listing_authorization (property_id, status, end_date);
+CREATE TRIGGER IF NOT EXISTS auth_no_delete BEFORE DELETE ON listing_authorization
+BEGIN SELECT RAISE(ABORT, 'Authorizations cannot be deleted'); END;
+
+-- US13: indexes for the buyer search.
+CREATE INDEX IF NOT EXISTS idx_property_search ON property (status, neighborhood_id, property_type, build_status, price_try);
+
+-- US22: buyers and viewing requests.
+CREATE TABLE IF NOT EXISTS buyer (
+  id INTEGER PRIMARY KEY,
+  full_name TEXT NOT NULL,
+  email TEXT,
+  phone TEXT,
+  preferred_language TEXT NOT NULL CHECK (preferred_language IN ('TR', 'DE', 'EN')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (phone IS NOT NULL OR email IS NOT NULL)
+);
+CREATE TABLE IF NOT EXISTS appointment (
+  id INTEGER PRIMARY KEY,
+  property_id INTEGER NOT NULL REFERENCES property(id),
+  buyer_id INTEGER NOT NULL REFERENCES buyer(id),
+  appointment_type TEXT NOT NULL CHECK (appointment_type IN ('InPerson', 'LiveVideo')),
+  preferred_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Confirmed', 'Completed', 'Cancelled')),
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- US29: consent records are append-only; a withdrawal is a new row with granted = 0.
+CREATE TABLE IF NOT EXISTS consent_record (
+  id INTEGER PRIMARY KEY,
+  subject_type TEXT NOT NULL CHECK (subject_type IN ('Buyer', 'Seller')),
+  subject_id INTEGER NOT NULL,
+  consent_type TEXT NOT NULL CHECK (consent_type IN ('KVKK', 'IYS', 'VoiceRecording')),
+  channel TEXT NOT NULL CHECK (channel IN ('Web', 'WhatsApp', 'SMS', 'Email', 'Phone')),
+  granted INTEGER NOT NULL CHECK (granted IN (0, 1)),
+  source TEXT NOT NULL,
+  recorded_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_consent_subject ON consent_record (subject_type, subject_id, consent_type, channel);
+CREATE TRIGGER IF NOT EXISTS consent_no_delete BEFORE DELETE ON consent_record
+BEGIN SELECT RAISE(ABORT, 'Consent records cannot be deleted'); END;
+CREATE TRIGGER IF NOT EXISTS consent_no_update BEFORE UPDATE ON consent_record
+BEGIN SELECT RAISE(ABORT, 'Consent records are append-only'); END;
+
+-- US29: every outgoing message attempt is logged; blocked ones too.
+CREATE TABLE IF NOT EXISTS message_log (
+  id INTEGER PRIMARY KEY,
+  subject_type TEXT NOT NULL,
+  subject_id INTEGER NOT NULL,
+  channel TEXT NOT NULL,
+  body TEXT NOT NULL,
+  result TEXT NOT NULL CHECK (result IN ('Queued', 'BlockedNoConsent')),
+  created_by INTEGER REFERENCES consultant(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `;
 
 function openDatabase(file = ':memory:') {
