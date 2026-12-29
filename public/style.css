@@ -112,7 +112,7 @@ table.compact td, table.compact th { padding: 6px 8px; font-size: 13px; }
 .listing { display: block; color: var(--ink); padding: 0; overflow: hidden; }
 .listing:hover { text-decoration: none; box-shadow: 0 6px 18px rgba(15,41,74,.12); }
 .listing .pic { height: 120px; background: linear-gradient(135deg, #cfe0f5, #eaf2fb); position: relative; }
-.listing .pic .ref { position: absolute; left: 12px; top: 10px; font-weight: 800; color: var(--navy); }
+.listing .pic .ref { position: absolute; left: 12px; top: 10px; font-weight: 800; color: var(--yellow); font-size: 15px; }
 .listing .pic .verified { position: absolute; right: 10px; bottom: 10px; background: #ecfdf3; color: var(--green); font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
 .listing .price { background: var(--yellow); color: var(--navy); font-weight: 800; font-size: 19px; padding: 8px 14px; }
 .listing h3, .listing p, .listing .specs { margin-left: 14px; margin-right: 14px; }
