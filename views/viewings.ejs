@@ -1,11 +1,11 @@
 <%- include('partials/head') %>
 <h1>Viewing requests</h1>
-<p class="muted">New requests from the buyer site arrive as <b>Pending</b>. Confirming and rescheduling come in Sprint 3 (US23).</p>
-<table class="list"><thead><tr><th>#</th><th>Property</th><th>Buyer</th><th>Type</th><th>Preferred time</th><th>Language</th><th>Status</th></tr></thead><tbody>
-<% list.forEach(function (a) { %><tr><td><%= a.id %></td><td><b><%= a.reference_code %></b> <%= a.title %></td>
+<p class="muted">New requests from the buyer site arrive as <b>Pending</b>. Open a request to see the buyer summary and confirm it.</p>
+<table class="list"><thead><tr><th>#</th><th>Property</th><th>Buyer</th><th>Type</th><th>Preferred time</th><th>Language</th><th>Status</th><th>Scheduled</th></tr></thead><tbody>
+<% list.forEach(function (a) { %><tr><td><a href="/viewings/<%= a.id %>"><b>#<%= a.id %></b></a></td><td><b><%= a.reference_code %></b> <%= a.title %></td>
 <td><%= a.buyer_name %><br><span class="muted small"><%= a.email || '' %><%= a.email && a.phone ? ' · ' : '' %><%= a.phone || '' %></span></td>
 <td><%= a.appointment_type === 'LiveVideo' ? 'Live video' : 'In person' %></td><td><%= a.preferred_at.replace('T', ' ') %></td><td><%= a.preferred_language %></td>
-<td><span class="badge <%= a.status %>"><%= a.status %></span></td></tr><% }) %>
-<% if (!list.length) { %><tr><td colspan="7" class="muted">No viewing requests yet.</td></tr><% } %>
+<td><span class="badge <%= a.status %>"><%= a.status %></span></td><td><%= a.scheduled_at ? a.scheduled_at.replace('T', ' ') + ' · ' + (a.consultant_name || '') : '–' %></td></tr><% }) %>
+<% if (!list.length) { %><tr><td colspan="8" class="muted">No viewing requests yet.</td></tr><% } %>
 </tbody></table>
 <%- include('partials/foot') %>

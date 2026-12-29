@@ -7,6 +7,13 @@
   <a href="/neighborhoods" class="stat"><b><%= counts.neighborhoods %></b><span>Neighborhoods</span></a>
   <div class="stat"><b><%= counts.versions %></b><span>Versions recorded</span></div>
 </div>
+<section class="card" id="ending-soon">
+  <div class="row-head"><h2>EİDS authorizations ending within 14 days</h2><a href="/viewings" class="small"><%= pendingViewings %> viewing request(s) pending →</a></div>
+  <% if (!endingSoon.length) { %><p class="muted">No authorization ends in the next 14 days.</p><% } else { %>
+  <table class="list compact"><thead><tr><th>Property</th><th>Code</th><th>Type</th><th>Ends</th><th class="num">Days left</th></tr></thead><tbody>
+  <% endingSoon.forEach(function (x) { %><tr><td><a href="/properties/<%= x.property_id %>#eids"><b><%= x.reference_code %></b> <%= x.title %></a></td><td><%= x.eids_verification_code %></td><td><%= x.authorization_type %></td><td><%= x.end_date %></td><td class="num"><b><%= x.days_left %></b></td></tr><% }) %>
+  </tbody></table><% } %>
+</section>
 <div class="row-head"><h2>Latest properties</h2><a class="btn" href="/properties/new">+ Register property</a></div>
 <%- include('partials/property_table', { properties }) %>
 <%- include('partials/foot') %>
