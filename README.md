@@ -76,6 +76,7 @@ npm run test:system   # 42 Selenium WebDriver system tests (ST-01 – ST-36, NFR
 The system tests start the whole application on a free port with its own database file. Selenium Manager finds
 Chrome and the matching ChromeDriver. To use a fixed browser and driver, set `CHROME_BIN` and `CHROMEDRIVER`
 (and `CHROME_EXTRA_ARGS` for extra Chrome flags). Results of the non-functional tests are written to `test-results/nfr.json`.
+`SELENIUM_HEADFUL=1` shows the browser window; `SELENIUM_FRAMES=<folder>` saves a screenshot after each step.
 
 Demo accounts (synthetic data only): `manager@vision.test` (Manager) and `consultant@vision.test` (Consultant).
 No password is stored in the code. On the first start the server creates the accounts with random passwords and

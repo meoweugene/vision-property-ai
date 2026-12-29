@@ -27,9 +27,11 @@ async function startApp({ prepare } = {}) {
 }
 
 // Chrome is found by Selenium Manager. CHROME_BIN / CHROMEDRIVER can point to a fixed browser and driver.
+// SELENIUM_HEADFUL=1 shows the browser window (e.g. to watch or record the run).
 async function newDriver({ width = 1366, height = 900 } = {}) {
-  const o = new chrome.Options().addArguments('--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
-    `--window-size=${width},${height}`, '--lang=en-US');
+  const o = new chrome.Options().addArguments('--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+    `--window-size=${width},${height}`, '--window-position=0,0', '--lang=en-US');
+  if (!process.env.SELENIUM_HEADFUL) o.addArguments('--headless=new');
   if (process.env.CHROME_BIN) o.setChromeBinaryPath(process.env.CHROME_BIN);
   if (process.env.CHROME_EXTRA_ARGS) o.addArguments(...process.env.CHROME_EXTRA_ARGS.split(' '));
   const b = new Builder().forBrowser('chrome').setChromeOptions(o);
@@ -37,6 +39,15 @@ async function newDriver({ width = 1366, height = 900 } = {}) {
   const d = await b.build();
   await d.manage().setTimeouts({ implicit: 2000, pageLoad: 15000 });
   return d;
+}
+
+// SELENIUM_FRAMES=<folder> saves a screenshot after each typing and clicking step (used for the demo video).
+let frameNo = 0;
+async function snap(d) {
+  if (!process.env.SELENIUM_FRAMES) return;
+  const png = await d.takeScreenshot();
+  require('node:fs').writeFileSync(require('node:path').join(process.env.SELENIUM_FRAMES,
+    `${process.pid}-${String(++frameNo).padStart(5, '0')}.png`), png, 'base64');
 }
 
 const $ = (d, css) => d.findElement(By.css(css));
@@ -47,6 +58,7 @@ async function type(d, name, value, scope = 'main') {
   const el = await $(d, `${scope} [name="${name}"]`);
   await el.clear();
   if (value !== '') await el.sendKeys(String(value));
+  await snap(d);
 }
 // Selects, checkboxes, date and datetime inputs: set the value like a user would pick it.
 async function set(d, name, value, scope = 'main') {
@@ -59,12 +71,14 @@ async function click(d, css, { navigates = true } = {}) {
   const el = await $(d, css);
   const oldPage = await $(d, 'html');
   await d.executeScript('arguments[0].scrollIntoView({ block: "center" })', el);
+  await snap(d);
   await el.click();
   if (navigates) {
     // The old <html> element becomes stale when the new page replaces it.
     await d.wait(async () => { try { await oldPage.getTagName(); return false; } catch { return true; } }, 10000);
   }
   await d.wait(async () => (await d.executeScript('return document.readyState')) === 'complete', 10000);
+  await snap(d);
 }
 async function login(d, base, role = 'Consultant') {
   await d.get(`${base}/login`);
